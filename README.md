@@ -105,7 +105,7 @@ flame alive until the farewell dawn of Dashami: *"Asche bochor abar hobe"*
 - **Off-beat collects decay your combo by 1** — rhythm is the game.
 - The beat lands when the beat bar reaches its **centre mark**; the
   drum sound, HUD and collect window all agree on that instant.
-  On-beat window: **wider early — ±16% Shashthi → ±14% Saptami → ±12% Ashtami → ±11% Navami/Dashami (~±90→±62 ms)** at the 560 ms dhak tempo; a ring contracts onto the keeper's feet and turns gold **ON BEAT** inside the window.
+  On-beat window: **wider early — ±16% Shashthi → ±14% Saptami → ±12% Ashtami → ±11% Navami/Dashami (~±90→±62 ms)** at the 560 ms dhak tempo; a ring contracts onto the keeper's feet and turns gold **ON BEAT** inside the window — the inner half is **🌟 PERFECT BEAT** (+15 bonus points, extra Fever charge).
 
 ### Controls & accessibility matrix
 

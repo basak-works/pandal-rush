@@ -57,7 +57,9 @@ let reducedMotion=false,shapeCues=false;
 let tour=false; // Judge Tour demo: Ashtami start, separate score (never overwrites best)
 let tourChecks={conch:false,fever:false,dance:false};
 let tourGoalAt=null; // pass15: when tour goal first reached with checks incomplete (hold clear max +20s)
+let tourHoldWaveForced=false; // pass16: one guaranteed extra wave during the hold
 function tourChecksDone(){ return tourChecks.conch&&tourChecks.fever&&tourChecks.dance; }
+function tourHoldActive(){ return tour&&stageIdx===2&&tourGoalAt!==null&&!tourChecksDone(); }
 const TOUR_STEPS=['1/3 Collect the 🐚 guaranteed conch','2/3 Collect on the beat to trigger 🔥 Fever','3/3 Dance into the crowd wave to scatter it (Space / DANCE)','✓ Tour checks complete!'];
 function tourStepText(){ if(!tour)return '';
   if(!tourChecks.conch)return TOUR_STEPS[0];
@@ -71,7 +73,7 @@ function beatWindow(){ return BEAT_WINDOWS[stageIdx]; }
 const MAX_PARTICLES=340;         // performance cap
 const MAX_CROWDS=22;             // hard cap so waves can never flood the street
 const FEVER_SECONDS=8, DANCE_COOLDOWN=3, DANCE_RADIUS=150;
-const stats={collected:0,onBeat:0,danceHits:0,fevers:0,powers:0,heartsLost:0,heartsLostStage:0,stagesCleared:0,untouchableNights:0};
+const stats={collected:0,onBeat:0,perfectBeat:0,danceHits:0,fevers:0,powers:0,heartsLost:0,heartsLostStage:0,stagesCleared:0,untouchableNights:0};
 function resetStats(){ for(const k in stats)stats[k]=0; }
 const STARS=Array.from({length:80},(_,i)=>({x:(i*137)%W,y:(i*89)%210,r:(i%3)*.6+.8,tw:i*.7}));
 
@@ -146,7 +148,7 @@ function spawnAmbient(){ if(crowds.length)return;
 function startGame(tourMode){ tour=!!tourMode;
   score=0;combo=1;comboTimer=0;hearts=3;stageIdx=tour?2:0;elapsed=0;
   fever=tour?68:0;feverTime=0; // tour: 2 on-beat collects trigger Fever
-  collected=0;shield=magnet=slow=invuln=0; tourChecks={conch:false,fever:false,dance:false}; tourGoalAt=null;
+  collected=0;shield=magnet=slow=invuln=0; tourChecks={conch:false,fever:false,dance:false}; tourGoalAt=null; tourHoldWaveForced=false;
   danceCD=0;danceSpin=0;shake=0;resetStats();runBadges=[];clearField();resetPlayer();
   $('shareStatus').textContent=''; showStage(); }
 function showStage(){ setState('stage'); const s=STAGES[stageIdx];
@@ -258,7 +260,9 @@ function updateHUD(){ setText('score','⭐ Score '+score);
   $('feverPill').classList.toggle('hidden',feverTime<=0);
   $('wrap').classList.toggle('fever',feverTime>0);
   $('danceBtn').disabled=danceCD>0||state!=='playing';
-  const ts=$('tourStep'); ts.classList.toggle('hidden',!tour||state!=='playing'||(tourChecksDone()&&stageIdx!==2)); // pass15: no stale pill on Navami+
+  const ts=$('tourStep'),pillVisible=tour&&state==='playing'&&!(tourChecksDone()&&stageIdx!==2);
+  ts.classList.toggle('hidden',!pillVisible); // pass15: no stale pill on Navami+
+  $('rotateHint').classList.toggle('hidden',pillVisible); // pass16: pill below frame replaces rotate tip, never both
   setText('tourStep','👀 '+tourStepText()); }
 function clearStage(){ stats.stagesCleared++;
   if(stats.heartsLostStage===0)stats.untouchableNights++; checkBadges();
@@ -272,7 +276,7 @@ function endGame(win){ setState('end'); checkBadges();
   $('endText').textContent=(tour?'👀 Judge Tour demo finished — this score was kept separate from your best. ':'')
     +(win?'You kept the dhunuchi flame alive through all five nights of Durga Puja. Asche bochor abar hobe — see you next year!':'The crowd surge scattered the smoke on '+STAGES[stageIdx].name+' night. The pandal lights still wait for you…')
     +'  Final score: '+score+' · Best: '+best+' · Time: '+Math.round(elapsed)+'s'
-    +' · On-beat: '+stats.onBeat+' · Fever ×'+stats.fevers+' · Dance hits: '+stats.danceHits;
+    +' · On-beat: '+stats.onBeat+' (🌟 '+stats.perfectBeat+' perfect) · Fever ×'+stats.fevers+' · Dance hits: '+stats.danceHits;
   $('endBadges').innerHTML=runBadges.length
     ?runBadges.map(b=>'<span>'+b.icon+' '+b.name+'</span>').join('')
     :'<span>🏅 Badges: '+unlocked.size+' / '+BADGES.length+'</span>';
@@ -344,6 +348,11 @@ function update(dt){ // ambient fireworks/particles run on every screen
   /* crowd-wave boss timer with warning */
   const s=STAGES[stageIdx];
   if(tour&&stageIdx===2&&tourGoalAt!==null&&(tourChecksDone()||elapsed-tourGoalAt>=20)){ clearStage(); return; }
+  /* pass16: if step 3 is still open when the goal hold starts, force
+     one more wave soon (2.5s, with the usual warning) instead of
+     making judges wait out the full 26s Ashtami wave interval */
+  if(tourHoldActive()&&!tourChecks.dance&&!tourHoldWaveForced){
+    tourHoldWaveForced=true; waveTimer=Math.min(waveTimer>0?waveTimer:2.5,2.5); waveWarn=0; }
   if(s.wave){ waveTimer-=realDt;
     if(waveTimer<=2.2&&waveTimer>0&&waveWarn===0){waveWarn=1;
       floater(W/2,250,'⚠ Crowd wave incoming!','#ff8a8a',24); tone(440,.25,'square',.10,660);}
@@ -382,16 +391,18 @@ function update(dt){ // ambient fireworks/particles run on every screen
         stats.powers++; checkBadges();
         floater(it.x,it.y-24,it.emoji+' Power!','#9be7ff'); chime(4); burst(it.x,it.y,'#9be7ff',18); }
       else{ const phase=((beatPhase-audioOffsetMs/BEAT_MS)%1+1)%1,
-          onBeat=Math.abs(phase-.5)<=beatWindow(); // wider on early nights, tightens late
-        stats.collected++; if(onBeat)stats.onBeat++;
+          beatDist=Math.abs(phase-.5),
+          onBeat=beatDist<=beatWindow(), // wider on early nights, tightens late
+          perfectBeat=beatDist<=beatWindow()/2; // pass16 depth: inner half = PERFECT
+        stats.collected++; if(onBeat)stats.onBeat++; if(perfectBeat)stats.perfectBeat++;
         if(onBeat){combo=Math.min(8,combo+1);comboTimer=4;}
         else if(combo>1){combo--;} // off-beat: combo steps down, timer untouched
-        if(feverTime<=0){ fever=Math.min(100,fever+(onBeat?16:4));
+        if(feverTime<=0){ fever=Math.min(100,fever+(perfectBeat?22:onBeat?16:4));
           if(fever>=100){ feverTime=FEVER_SECONDS; stats.fevers++; if(tour)tourChecks.fever=true; combo=Math.max(combo,4); comboTimer=FEVER_SECONDS;
             floater(player.x,player.y-60,'🔥 FEVER MODE! ×2','#ffd76a',26);
             fireworks(2); cheer(); burst(player.x,player.y,'#ff9d2e',34,1.6); } }
-        const pts=it.points*combo*(feverTime>0?2:1); score+=pts; collected++;
-        floater(it.x,it.y-24,'+'+pts+(onBeat?' 🎵 ON BEAT!':''),onBeat?'#ffd76a':'#fff',onBeat?20:17);
+        const pts=it.points*combo*(feverTime>0?2:1)+(perfectBeat?15:0); score+=pts; collected++;
+        floater(it.x,it.y-24,'+'+pts+(perfectBeat?' 🌟 PERFECT BEAT!':onBeat?' 🎵 ON BEAT!':''),onBeat?'#ffd76a':'#fff',perfectBeat?22:onBeat?20:17);
         if(it.kind==='conch'){ conch(); if(tour)tourChecks.conch=true; let blown=0;
           for(const c of crowds){ const dx=c.x-player.x,dy=c.y-player.y,d=Math.hypot(dx,dy);
             if(d<240){ const ux=d>1?dx/d:player.face,uy=d>1?dy/d:0;
@@ -419,7 +430,7 @@ function update(dt){ // ambient fireworks/particles run on every screen
     if(c.y<140||c.y>H-60)c.vy*=-1;
     c.y=Math.max(178,Math.min(H-50,c.y));
     const d=Math.hypot(c.x-player.x,c.y-player.y);
-    if(d<c.r+player.r-12&&invuln<=0&&danceSpin<=0){  // forgiving hitbox: grazes don't hurt
+    if(d<c.r+player.r-12&&invuln<=0&&danceSpin<=0&&!tourHoldActive()){  // forgiving hitbox; pass16 tour hold: goal already met, no heart loss/death while finishing checks
       if(shield>0){shield=0;invuln=1.6;floater(player.x,player.y-40,'🛡 Blocked!','#9be7ff');
         burst(player.x,player.y,'#9be7ff',20);chime(2);updateHUD();}
       else{ hearts--;stats.heartsLost++;stats.heartsLostStage++;
@@ -1135,13 +1146,13 @@ function draw(){ ctx.setTransform(DPR,0,0,DPR,0,0); ctx.save();
       armPose:danceSpin>0?'dance':'keeper'});
     /* beat ring: contracts onto the feet, gold inside the on-beat window */
     if(state==='playing'){ const ph=((beatPhase-audioOffsetMs/BEAT_MS)%1+1)%1;
-      const dist=Math.abs(ph-.5),inWin=dist<=beatWindow();
+      const dist=Math.abs(ph-.5),inWin=dist<=beatWindow(),perfect=dist<=beatWindow()/2;
       const rr=reducedMotion?44:30+dist*150;
       ctx.save();ctx.globalAlpha=inWin?.95:.45;
       ctx.strokeStyle=inWin?'#ffd76a':'#cdb4ff';ctx.lineWidth=inWin?4:2.4;
       ctx.beginPath();ctx.ellipse(p.x,p.y+36,rr,rr*.32,0,0,7);ctx.stroke();
       if(inWin){ctx.fillStyle='#ffd76a';ctx.font='bold 13px Verdana';ctx.textAlign='center';
-        ctx.fillText('🎵 ON BEAT',p.x,p.y+60);} ctx.restore(); }
+        ctx.fillText(perfect?'🌟 PERFECT BEAT':'🎵 ON BEAT',p.x,p.y+60);} ctx.restore(); }
     const triY=p.y-86+(reducedMotion?0:Math.sin(t*4)*4);
     ctx.fillStyle='#ffe600';ctx.strokeStyle='rgba(90,60,0,.85)';ctx.lineWidth=1.6;
     ctx.beginPath();ctx.moveTo(p.x-10,triY);ctx.lineTo(p.x+10,triY);
@@ -1292,7 +1303,7 @@ window.__pandalRush={get state(){return state},get score(){return score},
   get fever(){return feverTime>0?'FEVER':Math.round(fever)},
   get crowds(){return crowds.length},get items(){return items.length},
   get stats(){return {...stats}},get badges(){return [...unlocked]},
-  get danceCD(){return danceCD},get tour(){return tour},get tourStep(){return tourStepText()},get tourChecks(){return {...tourChecks}},get tourGoalAt(){return tourGoalAt},get tourChecksDone(){return tourChecksDone()},get spaceHeld(){return spaceHeld},get enterHeld(){return enterHeld},get keeperGroundY(){return player?player.y+36:null},get pickupY(){return player?player.y+36:null},get waveTimer(){return waveTimer},
+  get danceCD(){return danceCD},get tour(){return tour},get tourStep(){return tourStepText()},get tourChecks(){return {...tourChecks}},get tourGoalAt(){return tourGoalAt},get tourChecksDone(){return tourChecksDone()},get tourHold(){return tourHoldActive()},get tourHoldWaveForced(){return tourHoldWaveForced},get spaceHeld(){return spaceHeld},get enterHeld(){return enterHeld},get keeperGroundY(){return player?player.y+36:null},get pickupY(){return player?player.y+36:null},get waveTimer(){return waveTimer},
   get beatPhase(){return beatPhase},get beatWindow(){return beatWindow()},get audioOffsetMs(){return audioOffsetMs},
   get pointerTarget(){return pointer?{x:pointer.x,y:pointer.y-54}:null},
   get playerY(){return player?player.y:null},get itemCount(){return items.length},
@@ -1307,6 +1318,7 @@ window.__pandalRush={get state(){return state},get score(){return score},
 if(DEMO)Object.assign(window.__pandalRush,{
   gotoStage:i=>{stageIdx=Math.max(0,Math.min(4,i));showStage();beginStage();},
   setHearts:n=>{hearts=n;updateHUD();},
+  setBeatPhase:v=>{beatPhase=v;},
   grantFever:()=>{fever=99;},
   waveNow:()=>spawnWave(),
   collectGoal:()=>{collected=STAGES[stageIdx].goal-1;
