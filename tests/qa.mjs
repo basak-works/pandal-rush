@@ -247,7 +247,7 @@ check('Play Again receives focus after the delay',
 await s.ev(`__pandalRush.gotoStage(0);__pandalRush.clearItems();
   __pandalRush.setPlayer(480,300);__pandalRush.placeItem(480,400);
   window.__pandalRushAutopilot=true`);
-await sleep(260);
+await sleep(150); // one 120ms autopilot tick, before next spawn can steal target
 check('autopilot pointer best.y+18 puts feet target on offering',
   await s.ev(`Math.abs(__pandalRush.pointerTarget.x-480)<2&&
     Math.abs(__pandalRush.pointerTarget.y-(400-36))<2`),
@@ -292,6 +292,26 @@ await s.ev(`__pandalRush.clearCrowds();__pandalRush.placeCrowd(520,430,true);__p
 check('Judge Tour checks complete after dance hits the crowd wave',
   await s.ev(`__pandalRush.tourChecks.dance===true&&__pandalRush.tourStep.includes('complete')`),
   await s.ev(`__pandalRush.tourStep`));
+check('pass15 tour complete text has no stale finish-Ashtami', await s.ev(
+  `__pandalRush.tourStep==='✓ Tour checks complete!'`));
+check('pass15 footer stray dot only when best exists', await s.ev(
+  `(()=>{const b=document.querySelector('#bestLine').textContent;
+    const f=document.querySelector('footer').textContent.trim();
+    return (b===''||b.startsWith('· Best score:'))&&!f.endsWith('·')})()`));
+// pass15 pacing: goal reached with checks incomplete holds Ashtami
+await s.ev(`__pandalRush.start(true);__pandalRush.begin();__pandalRush.clearItems();__pandalRush.collectGoal();__pandalRush.placeItem(480,466)`);
+await sleep(500);
+check('pass15 tour holds Ashtami clear until checks complete', await s.ev(
+  `__pandalRush.state==='playing'&&__pandalRush.stage==='Ashtami'&&__pandalRush.tourGoalAt!==null&&!__pandalRush.tourChecksDone`),
+  await s.ev(`__pandalRush.stage+'/'+__pandalRush.state+' goalAt='+__pandalRush.tourGoalAt`));
+await s.ev(`__pandalRush.clearItems();__pandalRush.placeConch()`); await sleep(450);
+await s.ev(`__pandalRush.grantFever();__pandalRush.clearItems();__pandalRush.placeItem(480,466)`); await sleep(450);
+await waitDanceReady(s);
+await s.ev(`__pandalRush.clearCrowds();__pandalRush.placeCrowd(520,430,true);__pandalRush.dance()`);
+await sleep(500);
+check('pass15 held tour clears to Navami once checks complete, pill hidden there', await s.ev(
+  `__pandalRush.tourChecksDone===true&&__pandalRush.stage==='Navami'&&document.querySelector('#tourStep').classList.contains('hidden')`),
+  await s.ev(`__pandalRush.stage+'/'+__pandalRush.state+' '+__pandalRush.tourStep`));
 check('keeper ground line aligns with pickup/beat-ring feet',
   await s.ev(`__pandalRush.keeperGroundY===__pandalRush.pickupY&&__pandalRush.keeperGroundY===__pandalRush.playerY+36`));
 check('badge toast wraps instead of truncating', await s.ev(
@@ -435,7 +455,7 @@ check('portrait Judge Tour pill sits below game frame (never covers street/warni
   `(()=>{const p=document.querySelector('#tourStep').getBoundingClientRect(),
     w=document.querySelector('#wrap').getBoundingClientRect();
     return !document.querySelector('#tourStep').classList.contains('hidden')
-      &&p.top>=w.bottom&&p.bottom<=innerHeight&&p.left>=0&&p.right<=innerWidth})()`),
+      &&p.top>=w.bottom&&p.top-w.bottom<=20&&p.bottom<=innerHeight&&p.left>=0&&p.right<=innerWidth&&getComputedStyle(document.querySelector('#tourStep')).fontSize==='12px'})()`),
   await s.ev(`(()=>{const p=document.querySelector('#tourStep').getBoundingClientRect(),
     w=document.querySelector('#wrap').getBoundingClientRect();
     return 'pill '+Math.round(p.top)+'-'+Math.round(p.bottom)+' wrapBottom '+Math.round(w.bottom)})()`));
