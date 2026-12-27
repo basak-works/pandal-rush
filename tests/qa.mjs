@@ -95,6 +95,12 @@ for (let i = 0; i < 5; i++) {
 await s.ev(`for(let i=0;i<10;i++)__pandalRush.waveNow()`);
 check('crowd hard cap ≤22 after 10 waves', await s.ev(`__pandalRush.crowds<=22`),
   'crowds=' + await s.ev(`__pandalRush.crowds`));
+check('audio graph reaches destination (limiter->speakers)', await s.ev(
+  `(()=>{const a=__pandalRush.audioGraph;return !!a&&a.dest&&a.limiterOut>0})()`),
+  JSON.stringify(await s.ev(`__pandalRush.audioGraph`)));
+await s.ev(`__pandalRush.gotoStage(2);__pandalRush.waveNow()`); await sleep(1200);
+check('wave members survive spawn (direction-aware cull)', await s.ev(`__pandalRush.waveMembers`)>=4,
+  'wave='+await s.ev(`__pandalRush.waveMembers`));
 // fever via grant + collect
 await s.ev(`__pandalRush.gotoStage(0);__pandalRush.grantFever();__pandalRush.collectGoal()`);
 await sleep(600);
@@ -132,12 +138,16 @@ await s.ev(`(()=>{const cv=document.querySelector('#game'),r=cv.getBoundingClien
   tap(300,300);tap(305,302);
   cv.dispatchEvent(new PointerEvent('pointerup',{pointerId:1,bubbles:true}));})()`);
 check('double-tap dances', await s.ev(`__pandalRush.danceCD>0`));
-await waitDanceReady(s);
+await waitDanceReady(s); await sleep(600); // clear double-tap window deterministically
 await s.ev(`(()=>{const cv=document.querySelector('#game'),r=cv.getBoundingClientRect();
   const fire=(type,x,y)=>cv.dispatchEvent(new PointerEvent(type,
-    {clientX:r.left+x,clientY:r.top+y,pointerId:1,bubbles:true}));
-  fire('pointerdown',200,300);fire('pointermove',500,300);fire('pointerup',500,300);
-  fire('pointerdown',505,300);})()`);
+    {clientX:r.left+x,clientY:r.top+y,pointerId:2,bubbles:true}));
+  fire('pointerdown',200,300);fire('pointermove',520,300);fire('pointerup',520,300);})()`);
+await sleep(500);
+await s.ev(`(()=>{const cv=document.querySelector('#game'),r=cv.getBoundingClientRect();
+  cv.dispatchEvent(new PointerEvent('pointerdown',
+    {clientX:r.left+525,clientY:r.top+300,pointerId:2,bubbles:true}));
+  cv.dispatchEvent(new PointerEvent('pointerup',{pointerId:2,bubbles:true}));})()`);
 check('steering drag does not dance', await s.ev(`__pandalRush.danceCD===0`), 'cd='+await s.ev(`__pandalRush.danceCD`));
 // FPS
 const fps = await s.ev(`new Promise(res=>{let n=0;const t0=performance.now();
@@ -166,11 +176,19 @@ s.close(); await sleep(600);
 s = await launch(base, 360, 640);
 check('portrait phone shows rotate hint', await s.ev(
   `getComputedStyle(document.querySelector('#rotateHint')).display`) === 'block');
+check('portrait Start button fully on-screen', await s.ev(
+  `(()=>{const b=document.querySelector('#startBtn').getBoundingClientRect();
+    return b.top>=0&&b.bottom<=innerHeight&&b.left>=0&&b.right<=innerWidth})()`));
 check('zero console errors (mobile portrait)', s.errors().length === 0);
 s.close(); await sleep(600);
 s = await launch(base, 740, 360);
 check('landscape phone hides rotate hint', await s.ev(
   `getComputedStyle(document.querySelector('#rotateHint')).display`) === 'none');
+await s.ev(`__pandalRush.begin ? __pandalRush.begin() : document.querySelector('#startBtn').click()`);
+await sleep(400);
+check('landscape beat bar on-screen', await s.ev(
+  `(()=>{const b=document.querySelector('#beatbar').getBoundingClientRect();
+    return b.bottom<=innerHeight&&b.top>=0})()`));
 s.close();
 
 server.kill();
