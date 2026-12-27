@@ -211,7 +211,9 @@ node tests/qa.mjs            # auto-detects Chrome/Chromium
 CHROME=/path/to/chrome node tests/qa.mjs   # if yours is elsewhere
 ```
 
-<details><summary>✅ 96/96 automated checks (click for coverage)</summary> Latest run: **96/96 checks passed** — demo autopilot, HUD visibility,
+<details><summary>✅ 96/96 automated checks (click for coverage)</summary>
+   
+   Latest run: **96/96 checks passed** — demo autopilot, HUD visibility,
 pause/resume/mute labels + ARIA, dance cooldown, all 5 stages,
 crowd-wave hard cap, **audio actually connected to the speakers**
 (`AudioNode.connect` instrumented before page load — a broken
@@ -248,6 +250,8 @@ audio-graph connection and error-freedom headlessly. It cannot hear:
 beat-to-ear sync, volume balance and Bluetooth lag need a human ear
 (that is what the ±200 ms offset slider is for), and real-phone touch
 feel was checked via emulated viewports, not a physical device.
+
+</details>
 
 ## ⚠ Known limitations (honest list)
 
