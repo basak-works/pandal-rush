@@ -254,6 +254,47 @@ check('autopilot pointer best.y+18 puts feet target on offering',
   JSON.stringify(await s.ev(`__pandalRush.pointerTarget`)));
 await s.ev(`window.__pandalRushAutopilot=false`);
 
+// pass 13: held-Space guard, Judge Tour steps, grounded keeper, toast wrap
+await s.ev(`__pandalRush.gotoStage(4);
+  dispatchEvent(new KeyboardEvent('keydown',{code:'Space'}));
+  __pandalRush.collectGoal()`);
+for(let i=0;i<20&&await s.ev(`__pandalRush.state`)!=='end';i++)await sleep(100);
+await sleep(900);
+check('held Space: Play Again not focused while original press held',
+  await s.ev(`__pandalRush.state==='end'&&__pandalRush.spaceHeld===true&&document.activeElement.id!=='againBtn'`));
+await s.ev(`document.querySelector('#againBtn').click()`);
+check('held Space: keyboard click on guarded Play Again swallowed',
+  await s.ev(`__pandalRush.state`)==='end');
+await s.ev(`dispatchEvent(new KeyboardEvent('keyup',{code:'Space'}))`);
+await sleep(350);
+check('held Space: focus arrives after release, screen not skipped',
+  await s.ev(`__pandalRush.state==='end'&&document.activeElement.id==='againBtn'`));
+await s.ev(`__pandalRush.start(true);__pandalRush.begin();__pandalRush.clearItems()`);
+check('Judge Tour step 1 asks for preview conch',
+  await s.ev(`__pandalRush.tourStep.includes('1/3')&&document.querySelector('#tourStep').textContent.includes('conch')`),
+  await s.ev(`__pandalRush.tourStep`));
+await s.ev(`__pandalRush.placeConch()`); await sleep(450);
+check('Judge Tour step advances after conch collect',
+  await s.ev(`__pandalRush.tourChecks.conch===true&&__pandalRush.tourStep.includes('2/3')`),
+  await s.ev(`__pandalRush.tourStep`));
+await s.ev(`__pandalRush.grantFever();__pandalRush.clearItems();__pandalRush.placeItem(480,466)`);
+await sleep(450);
+check('Judge Tour step advances after Fever triggers',
+  await s.ev(`__pandalRush.tourChecks.fever===true&&__pandalRush.tourStep.includes('3/3')`),
+  await s.ev(`__pandalRush.tourStep`));
+await waitDanceReady(s); await s.ev(`__pandalRush.dance()`);
+check('Judge Tour checks complete after dance',
+  await s.ev(`__pandalRush.tourChecks.dance===true&&__pandalRush.tourStep.includes('complete')`),
+  await s.ev(`__pandalRush.tourStep`));
+check('keeper ground line aligns with pickup/beat-ring feet',
+  await s.ev(`__pandalRush.keeperGroundY===__pandalRush.pickupY&&__pandalRush.keeperGroundY===__pandalRush.playerY+36`));
+check('badge toast wraps instead of truncating', await s.ev(
+  `(()=>{const t=document.querySelector('#toast');
+    t.textContent='🏅 Badge unlocked: ✨ Untouchable Night — a very long badge name that must wrap fully on small screens';
+    t.classList.remove('hidden');const cs=getComputedStyle(t);
+    const ok=cs.whiteSpace==='normal'&&t.scrollWidth<=t.clientWidth+1&&t.getBoundingClientRect().height>34;
+    t.classList.add('hidden');return ok})()`));
+
 // touch: double-tap dances, steering drag does not
 await s.ev(`__pandalRush.gotoStage(0)`);
 await waitDanceReady(s);
