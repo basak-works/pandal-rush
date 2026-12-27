@@ -28,9 +28,9 @@ const $=id=>document.getElementById(id);
 const STAGES=[
  {name:'Shashthi', goal:8,  crowd:3, speed:1.0, rain:0,  wave:0,  fact:'Shashthi opens the festival: the goddess Durga is welcomed to her earthly home, and the pandals light up for the first night of pandal-hopping.'},
  {name:'Saptami',  goal:10, crowd:4, speed:1.15,rain:0,  wave:0,  fact:'On Saptami morning, the Nabapatrika — nine sacred plants tied together — is bathed in the river and installed beside the goddess.'},
- {name:'Ashtami',  goal:12, crowd:5, speed:1.3, rain:14, wave:26, fact:'Maha Ashtami is the grandest day: devotees offer anjali flowers, and the dhunuchi dance swirls fragrant smoke before the goddess.'},
- {name:'Navami',   goal:14, crowd:6, speed:1.45,rain:22, wave:20, fact:'Navami is the last full day of celebration — bhog feasts, drum beats and streets packed with joyful crowds until late night.'},
- {name:'Dashami',  goal:16, crowd:8, speed:1.65,rain:10, wave:15, fact:'Dashami bids farewell: sindoor khela, processions and immersion in the river — with the promise, “Asche bochor abar hobe” — she will return next year.'}
+ {name:'Ashtami',  goal:12, crowd:4, speed:1.3, rain:14, wave:26, fact:'Maha Ashtami is the grandest day: devotees offer anjali flowers, and the dhunuchi dance swirls fragrant smoke before the goddess.'},
+ {name:'Navami',   goal:14, crowd:5, speed:1.45,rain:22, wave:20, fact:'Navami is the last full day of celebration — bhog feasts, drum beats and streets packed with joyful crowds until late night.'},
+ {name:'Dashami',  goal:16, crowd:6, speed:1.65,rain:10, wave:15, fact:'Dashami bids farewell: sindoor khela, processions and immersion in the river — with the promise, “Asche bochor abar hobe” — she will return next year.'}
 ];
 const ITEM_TYPES=[
  {kind:'light', emoji:'🪔',points:50,color:'#ffd76a',shape:'circle'},
@@ -54,17 +54,17 @@ function resetStats(){ for(const k in stats)stats[k]=0; }
 const STARS=Array.from({length:80},(_,i)=>({x:(i*137)%W,y:(i*89)%210,r:(i%3)*.6+.8,tw:i*.7}));
 
 /* ---------- audio: synthesized dhak, kansar bell, conch, chimes ---------- */
-let AC=null,master=null,audioOffsetMs=0;
+let AC=null,master=null,limiterNode=null,audioOffsetMs=0;
 try{ audioOffsetMs=+localStorage.getItem('pandalRushAudioOffset')||0; }catch(e){}
 /* Audio graph: every voice -> master gain (capped) -> compressor/limiter
    -> destination, so stacked dhak+chimes+cheers can never clip or blast.
    Created/resumed only inside a user gesture (button/key/tap handlers). */
 function audio(){ if(!AC){ try{ AC=new (window.AudioContext||window.webkitAudioContext)();
     master=AC.createGain(); master.gain.value=.8;
-    const limiter=AC.createDynamicsCompressor();
+    const limiter=limiterNode=AC.createDynamicsCompressor();
     limiter.threshold.value=-14; limiter.knee.value=18; limiter.ratio.value=12;
     limiter.attack.value=.003; limiter.release.value=.18;
-    master.connect(limiter).connect(master); }catch(e){} }
+    master.connect(limiter).connect(AC.destination); }catch(e){} }
   if(AC&&AC.state==='suspended')AC.resume(); return AC; }
 function tone(freq,dur,type,vol,slideTo){ if(muted||!audio())return; const t=AC.currentTime,o=AC.createOscillator(),g=AC.createGain();
   o.type=type;o.frequency.setValueAtTime(freq,t); if(slideTo)o.frequency.exponentialRampToValueAtTime(slideTo,t+dur);
@@ -145,7 +145,7 @@ function spawnCrowd(edge,x,y,vx,vy,wave){ if(crowds.length>=MAX_CROWDS)return;
     vy:vy!==undefined?vy:(Math.random()-.5)*40,hue:Math.random()*360,wob:Math.random()*6.28,kx:0,ky:0}); }
 /* boss pattern: a choreographed crowd wave — line, V, or ring */
 function spawnWave(){ const s=STAGES[stageIdx],kind=waveCount%3; waveCount++;
-  const n=5+stageIdx,dir=Math.random()<.5?1:-1,sp=(95+stageIdx*16)*dir;
+  const n=5+stageIdx,dir=Math.random()<.5?1:-1,sp=(82+stageIdx*13)*dir;
   if(kind===0){ const y=210+Math.random()*180;                       // horizontal line sweep
     for(let i=0;i<n;i++)spawnCrowd(true,dir>0?-40-i*56:W+40+i*56,y+Math.sin(i)*14,sp,0,true); }
   else if(kind===1){ const cy=300;                                   // V formation
@@ -312,11 +312,11 @@ function update(dt){ // ambient fireworks/particles run on every screen
       if(it.power){ if(it.kind==='shield')shield=8; if(it.kind==='magnet')magnet=8; if(it.kind==='slow')slow=6;
         stats.powers++; checkBadges();
         floater(it.x,it.y-24,it.emoji+' Power!','#9be7ff'); chime(4); burst(it.x,it.y,'#9be7ff',18); }
-      else{ const phase=(beatPhase+audioOffsetMs/BEAT_MS)%1,
+      else{ const phase=((beatPhase-audioOffsetMs/BEAT_MS)%1+1)%1,
           onBeat=Math.abs(phase-.5)<=BEAT_WINDOW;   // forgiving ±14% window
         stats.collected++; if(onBeat)stats.onBeat++;
         if(onBeat){combo=Math.min(8,combo+1);comboTimer=4;}
-        else if(combo>1){combo--;comboTimer=Math.min(comboTimer,1.5);} // rhythm matters
+        else if(combo>1){combo--;} // off-beat: combo steps down, timer untouched
         if(feverTime<=0){ fever=Math.min(100,fever+(onBeat?16:4));
           if(fever>=100){ feverTime=FEVER_SECONDS; stats.fevers++; combo=Math.max(combo,4); comboTimer=FEVER_SECONDS;
             floater(player.x,player.y-60,'🔥 FEVER MODE! ×2','#ffd76a',26);
@@ -334,7 +334,7 @@ function update(dt){ // ambient fireworks/particles run on every screen
   for(const c of crowds){ c.wob+=dt*4; if(c.wave){c.ttl-=realDt; if(c.ttl<=0)c.dead=true;}
     c.x+=(c.vx+c.kx)*dt; c.y+=c.vy*dt+c.ky*dt+Math.sin(c.wob)*22*dt;
     c.kx*=Math.pow(.02,dt); c.ky*=Math.pow(.02,dt);
-    if(c.wave&&(c.x<-90||c.x>W+90))c.dead=true;   // wave revellers leave; base crowd wraps
+    if(c.wave){ if((c.x<-90&&c.vx+c.kx<0)||(c.x>W+90&&c.vx+c.kx>0))c.dead=true; } // direction-aware: incoming waves survive spawn
     else{ if(c.x<-70){c.x=W+60;c.y=160+Math.random()*(H-240);}
       if(c.x>W+70){c.x=-60;c.y=160+Math.random()*(H-240);} }
     if(c.y<140||c.y>H-60)c.vy*=-1;
@@ -362,7 +362,7 @@ function update(dt){ // ambient fireworks/particles run on every screen
 /* Stylised Durga idol silhouette inside the pandal arch: chalchitra
    halo-arch, mukut (crown), serene face with third eye, trishul.
    Abstract and respectful — drawn, not an emoji or copied image. */
-function drawIdol(cx,cy){ ctx.save(); ctx.translate(cx,cy);
+function drawIdol(cx,cy){ ctx.save(); ctx.translate(cx,cy); ctx.scale(1.3,1.3);
   ctx.strokeStyle='#ffd76a'; ctx.lineWidth=3;
   ctx.beginPath(); ctx.arc(0,6,46,Math.PI*.95,Math.PI*2.05); ctx.stroke();   // chalchitra arch
   for(let i=0;i<=10;i++){ const a=Math.PI+(i/10)*Math.PI;
@@ -373,9 +373,15 @@ function drawIdol(cx,cy){ ctx.save(); ctx.translate(cx,cy);
   ctx.lineTo(9,-6); ctx.quadraticCurveTo(20,8,26,58); ctx.closePath(); ctx.fill();
   ctx.strokeStyle='#ffd76a'; ctx.lineWidth=2;
   ctx.beginPath(); ctx.moveTo(-26,58); ctx.quadraticCurveTo(0,48,26,58); ctx.stroke();
-  ctx.strokeStyle='#f2c79b'; ctx.lineWidth=5; ctx.lineCap='round';            // arms
-  ctx.beginPath(); ctx.moveTo(-10,2); ctx.lineTo(-30,-14);
-  ctx.moveTo(10,2); ctx.lineTo(30,-14); ctx.stroke();
+  ctx.strokeStyle='#f2c79b'; ctx.lineWidth=4; ctx.lineCap='round';            // ten arms (dashabhuja), fanned
+  for(let i=0;i<5;i++){ const ay=-16+i*9,ax=30+i*3;
+    ctx.beginPath(); ctx.moveTo(-9,-2+i*3); ctx.quadraticCurveTo(-24,ay+4,-ax,ay);
+    ctx.moveTo(9,-2+i*3); ctx.quadraticCurveTo(24,ay+4,ax,ay); ctx.stroke();
+    ctx.fillStyle='#ffd76a'; ctx.beginPath(); ctx.arc(-ax,ay,2.4,0,7); ctx.arc(ax,ay,2.4,0,7); ctx.fill(); }
+  ctx.fillStyle='#d98e2b';                                                    // lion vahana at her feet
+  ctx.beginPath(); ctx.ellipse(-24,54,15,8,0,0,7); ctx.fill();
+  ctx.beginPath(); ctx.arc(-38,46,8,0,7); ctx.fillStyle='#b96a12'; ctx.fill();
+  ctx.fillStyle='#f2c79b'; ctx.beginPath(); ctx.arc(-39,45,5,0,7); ctx.fill();
   ctx.strokeStyle='#e8e8f0'; ctx.lineWidth=2.4;                               // trishul
   ctx.beginPath(); ctx.moveTo(34,34); ctx.lineTo(34,-30);
   ctx.moveTo(27,-18); ctx.quadraticCurveTo(27,-32,34,-34);
@@ -444,9 +450,10 @@ function draw(){ ctx.setTransform(DPR,0,0,DPR,0,0); ctx.save();
   ctx.fillStyle=GRAD.pandalGlow;ctx.beginPath();ctx.arc(480,140,105,0,7);ctx.fill();
   ctx.beginPath();ctx.arc(480,150,58,Math.PI,0);ctx.lineTo(538,208);ctx.lineTo(422,208);
   ctx.closePath();ctx.fillStyle='#12042a';ctx.fill();
-  ctx.textAlign='center'; drawIdol(480,150);
-  for(let g=0;g<5;g++){for(let i=0;i<=14;i++){const x=350+g*62+Math.sin(i/14*Math.PI)*10,y=66+i*10;
+  for(let g=0;g<5;g++){ if(g===2)continue; // no garland across the goddess's face
+    for(let i=0;i<=14;i++){const x=350+g*62+Math.sin(i/14*Math.PI)*10,y=66+i*10;
     ctx.beginPath();ctx.arc(x,y,4.4,0,7);ctx.fillStyle=i%2?'#ff9d2e':'#ffd76a';ctx.fill();}}
+  ctx.textAlign='center'; drawIdol(480,150); // idol last: garlands/lights never cross her face
   ctx.restore();
   /* string lights (twinkling, near parallax) */
   ctx.save();ctx.translate(parallax*-46,0);
@@ -638,6 +645,8 @@ window.__pandalRush={get state(){return state},get score(){return score},
   get stats(){return {...stats}},get badges(){return [...unlocked]},
   get danceCD(){return danceCD},get waveTimer(){return waveTimer},
   get beatPhase(){return beatPhase},get audioOffsetMs(){return audioOffsetMs},
+  get audioGraph(){return AC?{state:AC.state,masterOut:master?master.numberOfOutputs:0,limiterOut:limiterNode?limiterNode.numberOfOutputs:0,dest:!!(limiterNode&&AC.destination)}:null},
+  get waveMembers(){return crowds.filter(c=>c.wave).length},
   start:startGame,begin:beginStage,dance:tryDance,pause:togglePause};
 if(DEMO)Object.assign(window.__pandalRush,{
   gotoStage:i=>{stageIdx=Math.max(0,Math.min(4,i));showStage();beginStage();},

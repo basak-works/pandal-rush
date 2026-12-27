@@ -86,3 +86,26 @@ footer{margin-top:10px;color:#9d86c9;font-size:12px;text-align:center;font-famil
   .screen h2{font-size:22px}
   .chips span{font-size:11px;padding:4px 9px}
 }
+
+/* Pass 5 phone fixes: Start never cut in portrait; beat bar on-screen in landscape */
+@media (orientation:portrait) and (max-width:640px){
+  h1{font-size:20px}.sub{display:none}
+  #wrap{width:100%}
+  .screen{gap:6px;padding:8px;justify-content:center}
+  .screen h2{font-size:20px}
+  .screen p{font-size:11.5px;line-height:1.35}
+  .chips{display:none}
+  .btn{padding:8px 18px;font-size:14px}
+  .keys{font-size:10px}
+}
+@media (orientation:landscape) and (max-height:520px){
+  body{justify-content:flex-start;padding:2px}
+  #wrap{width:min(100%,calc((100vh - 52px)*16/9));margin:0 auto}
+  #controls{margin-top:3px}
+  #beatbar{bottom:6px}
+  #meters{bottom:6px}
+  #danceBtn{bottom:24px;width:60px;height:60px}
+  .screen{gap:6px;padding:8px}
+  .screen h2{font-size:22px}.screen p{font-size:12px}
+  .btn{padding:8px 20px;font-size:14px}
+}

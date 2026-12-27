@@ -187,13 +187,16 @@ Automated soak test is committed in [`tests/qa.mjs`](tests/qa.mjs)
 CHROME=/path/to/chrome node tests/qa.mjs
 ```
 
-Latest run: **32/32 checks passed** — demo autopilot, HUD visibility,
+Latest run: **36/36 checks passed** — demo autopilot, HUD visibility,
 pause/resume/mute labels + ARIA, dance cooldown, all 5 stages,
-crowd-wave hard cap, Fever trigger, win + game-over paths, badges,
-Play Again restart, audio-offset slider, reduced-motion/shape-cue
-toggles, double-tap dance vs steering-drag (no false trigger),
-**61 FPS** while playing, portrait rotate hint, landscape layout,
-and **zero console errors** on desktop + mobile.
+crowd-wave hard cap, **audio graph reaches the speakers
+(master → limiter → destination)**, **wave members survive spawn**
+(direction-aware culling), Fever trigger, win + game-over paths,
+badges, Play Again restart, audio-offset slider,
+reduced-motion/shape-cue toggles, double-tap dance vs
+steering-drag (no false trigger), **57 FPS** while playing,
+portrait Start button fully on-screen, landscape beat bar
+on-screen, and **zero console errors** on desktop + mobile.
 
 Plus a full autopilot soak: Shashthi → Dashami **win** in ~40 s
 (score 5290, 2 hearts left, 6 badges, crowd peaked at 9), zero
