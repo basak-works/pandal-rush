@@ -29,11 +29,11 @@ const W=960,H=540;                 // logical game size (CSS scales it)
 let DPR=1;                          // backing-store scale for crisp retina
 const $=id=>document.getElementById(id);
 const STAGES=[
- {name:'Shashthi', goal:8,  crowd:3, speed:1.0, rain:0,  wave:0,  fact:'Shashthi opens the festival: the goddess Durga is welcomed to her earthly home, and the pandals light up for the first night of pandal-hopping.'},
- {name:'Saptami',  goal:10, crowd:4, speed:1.15,rain:0,  wave:0,  fact:'On Saptami morning, the Nabapatrika — nine sacred plants tied together — is bathed in the river and installed beside the goddess.'},
- {name:'Ashtami',  goal:12, crowd:4, speed:1.3, rain:14, wave:26, fact:'Maha Ashtami is the grandest day: devotees offer anjali flowers, and the dhunuchi dance swirls fragrant smoke before the goddess.'},
- {name:'Navami',   goal:14, crowd:5, speed:1.45,rain:22, wave:20, fact:'Navami is the last full day of celebration — bhog feasts, drum beats and streets packed with joyful crowds until late night.'},
- {name:'Dashami',  goal:16, crowd:6, speed:1.65,rain:10, wave:15, fact:'Dashami bids farewell: sindoor khela, processions and immersion in the river — with the promise, “Asche bochor abar hobe” — she will return next year.'}
+ {name:'Shashthi ষষ্ঠী', goal:8,  crowd:3, speed:1.0, rain:0,  wave:0,  fact:'Shashthi opens the festival: the goddess Durga is welcomed to her earthly home, and the pandals light up for the first night of pandal-hopping.'},
+ {name:'Saptami সপ্তমী',  goal:10, crowd:4, speed:1.15,rain:0,  wave:0,  fact:'On Saptami morning, the Nabapatrika — nine sacred plants tied together — is bathed in the river and installed beside the goddess.'},
+ {name:'Ashtami অষ্টমী',  goal:12, crowd:4, speed:1.3, rain:14, wave:26, fact:'Maha Ashtami is the grandest day: devotees offer anjali flowers, and the dhunuchi dance swirls fragrant smoke before the goddess.'},
+ {name:'Navami নবমী',   goal:14, crowd:5, speed:1.45,rain:22, wave:20, fact:'Navami is the last full day of celebration — bhog feasts, drum beats and streets packed with joyful crowds until late night.'},
+ {name:'Dashami দশমী',  goal:16, crowd:6, speed:1.65,rain:10, wave:15, fact:'Dashami bids farewell: sindoor khela, processions and immersion in the river — with the promise, “Asche bochor abar hobe” — she will return next year.'}
 ];
 const ITEM_TYPES=[
  {kind:'light', emoji:'🪔',points:50,color:'#ffd76a',shape:'circle'},
