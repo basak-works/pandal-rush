@@ -270,7 +270,7 @@ await sleep(350);
 check('held Space: focus arrives after release, screen not skipped',
   await s.ev(`__pandalRush.state==='end'&&document.activeElement.id==='againBtn'`));
 await s.ev(`__pandalRush.start(true);__pandalRush.begin();__pandalRush.clearItems()`);
-check('Judge Tour step 1 asks for preview conch',
+check('Judge Tour step 1 asks for guaranteed conch',
   await s.ev(`__pandalRush.tourStep.includes('1/3')&&document.querySelector('#tourStep').textContent.includes('conch')`),
   await s.ev(`__pandalRush.tourStep`));
 await s.ev(`__pandalRush.placeConch()`); await sleep(450);
@@ -282,8 +282,14 @@ await sleep(450);
 check('Judge Tour step advances after Fever triggers',
   await s.ev(`__pandalRush.tourChecks.fever===true&&__pandalRush.tourStep.includes('3/3')`),
   await s.ev(`__pandalRush.tourStep`));
-await waitDanceReady(s); await s.ev(`__pandalRush.dance()`);
-check('Judge Tour checks complete after dance',
+await waitDanceReady(s);
+await s.ev(`__pandalRush.clearCrowds();__pandalRush.dance()`);
+check('Judge Tour step 3 NOT completed by dancing with zero wave hits',
+  await s.ev(`__pandalRush.tourChecks.dance===false&&__pandalRush.tourStep.includes('3/3')`),
+  await s.ev(`__pandalRush.tourStep`));
+await waitDanceReady(s);
+await s.ev(`__pandalRush.clearCrowds();__pandalRush.placeCrowd(520,430,true);__pandalRush.dance()`);
+check('Judge Tour checks complete after dance hits the crowd wave',
   await s.ev(`__pandalRush.tourChecks.dance===true&&__pandalRush.tourStep.includes('complete')`),
   await s.ev(`__pandalRush.tourStep`));
 check('keeper ground line aligns with pickup/beat-ring feet',
@@ -294,6 +300,36 @@ check('badge toast wraps instead of truncating', await s.ev(
     t.classList.remove('hidden');const cs=getComputedStyle(t);
     const ok=cs.whiteSpace==='normal'&&t.scrollWidth<=t.clientWidth+1&&t.getBoundingClientRect().height>34;
     t.classList.add('hidden');return ok})()`));
+
+// pass 14: held-Enter guard (like Space) + repeat preventDefault
+await s.ev(`__pandalRush.gotoStage(4);
+  dispatchEvent(new KeyboardEvent('keydown',{code:'Enter'}));
+  __pandalRush.collectGoal()`);
+for(let i=0;i<20&&await s.ev(`__pandalRush.state`)!=='end';i++)await sleep(100);
+await sleep(900);
+check('held Enter: Play Again not focused while original press held',
+  await s.ev(`__pandalRush.state==='end'&&__pandalRush.enterHeld===true&&document.activeElement.id!=='againBtn'`));
+check('held Enter repeat is preventDefault-ed and does not skip end screen',
+  await s.ev(`(()=>{const e=new KeyboardEvent('keydown',{code:'Enter',repeat:true,cancelable:true});
+    dispatchEvent(e);return e.defaultPrevented&&__pandalRush.state==='end'})()`));
+await s.ev(`document.querySelector('#againBtn').click()`);
+check('held Enter: keyboard click on guarded Play Again swallowed',
+  await s.ev(`__pandalRush.state`)==='end');
+await s.ev(`dispatchEvent(new KeyboardEvent('keyup',{code:'Enter'}))`);
+await sleep(350);
+check('held Enter: focus arrives after release, screen not skipped',
+  await s.ev(`__pandalRush.state==='end'&&document.activeElement.id==='againBtn'`));
+check('Space/Enter key repeats are preventDefault-ed (no native re-activation)',
+  await s.ev(`(()=>{const a=new KeyboardEvent('keydown',{code:'Space',repeat:true,cancelable:true});
+    const b=new KeyboardEvent('keydown',{code:'Enter',repeat:true,cancelable:true});
+    dispatchEvent(a);dispatchEvent(b);
+    const ok=a.defaultPrevented&&b.defaultPrevented&&__pandalRush.state==='end';
+    dispatchEvent(new KeyboardEvent('keyup',{code:'Space'}));
+    dispatchEvent(new KeyboardEvent('keyup',{code:'Enter'}));return ok})()`));
+await s.ev(`dispatchEvent(new KeyboardEvent('keydown',{code:'Enter'}));
+  dispatchEvent(new KeyboardEvent('keyup',{code:'Enter'}))`);
+check('fresh Enter after release still advances end screen',
+  await s.ev(`__pandalRush.state`)==='stage');
 
 // touch: double-tap dances, steering drag does not
 await s.ev(`__pandalRush.gotoStage(0)`);
@@ -339,7 +375,7 @@ await s.ev(`document.querySelector('#stageBtn').click()`); await sleep(300);
 check('Judge Tour playing, Fever nearly full, wave early', await s.ev(
   `__pandalRush.state==='playing' && __pandalRush.fever>=60 && __pandalRush.waveTimer<=5`),
   'fever='+await s.ev(`__pandalRush.fever`)+' waveIn='+await s.ev(`__pandalRush.waveTimer`));
-check('Judge Tour starts with a guaranteed preview conch', await s.ev(
+check('Judge Tour starts with a guaranteed conch', await s.ev(
   `__pandalRush.itemKinds.includes('conch')`),
   await s.ev(`__pandalRush.itemKinds.join(',')`));
 await s.ev(`document.querySelector('#restartBtn').click()`); await sleep(300);
@@ -393,6 +429,23 @@ check('portrait HUD pills + meters/beat/DANCE do not overlap', await s.ev(
     for(let i=0;i<rs.length;i++)for(let j=i+1;j<rs.length;j++)
       if(overlap(rs[i],rs[j]))return false;
     return true})()`));
+await s.ev(`window.__pandalRushAutopilot=false;__pandalRush.start(true);__pandalRush.begin()`);
+await sleep(300);
+check('portrait Judge Tour pill sits below game frame (never covers street/warning)', await s.ev(
+  `(()=>{const p=document.querySelector('#tourStep').getBoundingClientRect(),
+    w=document.querySelector('#wrap').getBoundingClientRect();
+    return !document.querySelector('#tourStep').classList.contains('hidden')
+      &&p.top>=w.bottom&&p.bottom<=innerHeight&&p.left>=0&&p.right<=innerWidth})()`),
+  await s.ev(`(()=>{const p=document.querySelector('#tourStep').getBoundingClientRect(),
+    w=document.querySelector('#wrap').getBoundingClientRect();
+    return 'pill '+Math.round(p.top)+'-'+Math.round(p.bottom)+' wrapBottom '+Math.round(w.bottom)})()`));
+check('portrait badge toast sits below game frame (never covers keeper/street)', await s.ev(
+  `(()=>{const t=document.querySelector('#toast');
+    t.textContent='🏅 Badge unlocked: ✨ Untouchable Night';
+    t.classList.remove('hidden');
+    const r=t.getBoundingClientRect(),w=document.querySelector('#wrap').getBoundingClientRect();
+    const ok=r.top>=w.bottom&&r.bottom<=innerHeight&&r.left>=0&&r.right<=innerWidth;
+    t.classList.add('hidden');return ok})()`));
 await s.ev(`window.__pandalRushAutopilot=false;__pandalRush.gotoStage(4);__pandalRush.collectGoal()`);
 await sleep(700);
 check('portrait end screen title + buttons on-screen', await s.ev(
