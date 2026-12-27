@@ -154,7 +154,7 @@ function startGame(tourMode){ tour=!!tourMode;
 function showStage(){ setState('stage'); const s=STAGES[stageIdx];
   clearField(); spawnAmbient();
   $('stageTitle').textContent='🌙 '+s.name+' Night';
-  $('stageFact').textContent=(tour&&stageIdx===2?'👀 JUDGE TOUR (demo — score kept separate, no badges): Step 1 collect the 🐚 guaranteed conch, Step 2 collect on the beat to trigger 🔥 Fever, Step 3 dance into the crowd wave when it arrives (~4 seconds) — the dance must actually hit wave revellers. ':'')
+  $('stageFact').textContent=(tour&&stageIdx===2?'👀 JUDGE TOUR (demo — score kept separate, no badges): 🐚 collect the conch → 🥁 on-beat grabs light 🔥 Fever → 💃 dance into the crowd wave. ':'')
     +s.fact+'  Goal: collect '+s.goal+' lights & offerings.'
     +(stageIdx>0?'  ❤ Hearts refilled.':'')
     +(stageIdx===3?'  🐚 New offering: the rare conch (70 pts) — collecting it BLASTS the crowd wave back!':'')
