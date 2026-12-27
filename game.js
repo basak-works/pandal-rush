@@ -43,6 +43,7 @@ let keys={},pointer=null,lastTime=0,beatPhase=0,spawnTimer=0,powerTimer=0,shake=
 let shield=0,magnet=0,slow=0,invuln=0,elapsed=0;
 let fever=0,feverTime=0,danceCD=0,danceSpin=0,waveTimer=0,waveWarn=0,waveCount=0,parallax=0;
 let reducedMotion=false,shapeCues=false;
+let tour=false; // Judge Tour demo: Ashtami start, separate score (never overwrites best)
 try{ reducedMotion=matchMedia('(prefers-reduced-motion: reduce)').matches; }catch(e){}
 const BEAT_MS=560;               // dhak tempo (~107 BPM)
 const BEAT_WINDOW=.11;           // on-beat if collected within ±14% of the beat centre
@@ -103,15 +104,17 @@ function clearField(){ items=[];crowds=[];floaters=[];rain=[];pointer=null;keys=
 /* gentle revellers wandering behind menu screens — first-impression life */
 function spawnAmbient(){ if(crowds.length)return;
   for(let i=0;i<6;i++){spawnCrowd();crowds[i].ambient=true;crowds[i].vx*=.45;} }
-function startGame(){ score=0;combo=1;comboTimer=0;hearts=3;stageIdx=0;elapsed=0;
-  fever=0;feverTime=0;collected=0;shield=magnet=slow=invuln=0;
+function startGame(tourMode){ tour=!!tourMode;
+  score=0;combo=1;comboTimer=0;hearts=3;stageIdx=tour?2:0;elapsed=0;
+  fever=tour?68:0;feverTime=0; // tour: 2 on-beat collects trigger Fevercollected=0;shield=magnet=slow=invuln=0;
   danceCD=0;danceSpin=0;shake=0;resetStats();runBadges=[];clearField();resetPlayer();
   $('shareStatus').textContent=''; showStage(); }
 function showStage(){ setState('stage'); const s=STAGES[stageIdx];
   clearField(); spawnAmbient();
   $('stageTitle').textContent='🌙 '+s.name+' Night';
-  $('stageFact').textContent=s.fact+'  Goal: collect '+s.goal+' lights & offerings.'
-    +(stageIdx>0?'  ❤ +1 heart restored.':'')
+  $('stageFact').textContent=(tour&&stageIdx===2?'👀 JUDGE TOUR (demo — score kept separate): Fever meter is nearly full and the first crowd wave arrives in ~4 seconds. ':'')
+    +s.fact+'  Goal: collect '+s.goal+' lights & offerings.'
+    +(stageIdx>0?'  ❤ Hearts refilled.':'')
     +(s.wave?'  ⚠ Crowd waves will surge — dance (Space) to scatter them!':'');
   $('stageBtn').textContent='Begin '+s.name+' ▶';
   $('titleScreen').classList.add('hidden');$('howScreen').classList.add('hidden');
@@ -122,9 +125,9 @@ function showStage(){ setState('stage'); const s=STAGES[stageIdx];
 function beginStage(){ const s=STAGES[stageIdx]; collected=0;items=[];crowds=[];particles=[];floaters=[];rain=[];
   resetPlayer(); shield=magnet=slow=invuln=0; danceCD=0;danceSpin=0; spawnTimer=0; powerTimer=9;
   stats.heartsLostStage=0;
-  /* first wave comes early (11s/9s/7s) so the boss mechanic is actually
-     seen; repeats then use the stage interval (26s/20s/15s) */
-  waveTimer=s.wave?[0,0,11,9,7][stageIdx]:0; waveWarn=0; waveCount=0;
+  /* first wave comes early (4s/4s/3s) so the boss mechanic is actually
+     seen before a fast stage-clear; repeats use 26s/20s/15s */
+  waveTimer=s.wave?[0,0,4,4,3][stageIdx]:0; waveWarn=0; waveCount=0; // first wave early: stages can end in ~15s
   for(let i=0;i<s.crowd;i++)spawnCrowd();
   for(let i=0;i<s.rain;i++)rain.push({x:Math.random()*W,y:Math.random()*H,v:340+Math.random()*220});
   for(let i=0;i<5;i++)spawnItem();
@@ -153,8 +156,9 @@ function spawnWave(){ const s=STAGES[stageIdx],kind=waveCount%3; waveCount++;
       spawnCrowd(true,dir>0?-40-Math.abs(off)*52:W+40+Math.abs(off)*52,cy+off*46,sp,off*9,true);} }
   else{ const cx=player?player.x:W/2,cy=player?player.y:320;         // ring closing in
     for(let i=0;i<n;i++){const a=i/n*Math.PI*2;
-      spawnCrowd(true,cx+Math.cos(a)*430,Math.max(140,Math.min(H-60,cy+Math.sin(a)*250)),
-        -Math.cos(a)*62,-Math.sin(a)*42,true);} }
+      const rx=cx+Math.cos(a)*430,ry=Math.max(140,Math.min(H-60,cy+Math.sin(a)*250));
+      if(Math.hypot(rx-cx,ry-cy)<170)continue; // never spawn on top of keeper (instant heart loss)
+      spawnCrowd(true,rx,ry,-Math.cos(a)*62,-Math.sin(a)*42,true);} }
   floater(W/2,150,'🎉 CROWD WAVE!','#ffb3e2',26); cheer(); }
 function spawnPower(){ if(items.filter(i=>i.power).length>=2)return;  // never flood the street
   const kinds=[{kind:'shield',emoji:'🛡',shape:'circle'},{kind:'magnet',emoji:'🧲',shape:'triangle'},{kind:'slow',emoji:'⏳',shape:'square'}];
@@ -195,7 +199,7 @@ function checkBadges(){ for(const b of BADGES){
 const hudCache={};
 function setText(id,value){ if(hudCache[id]!==value){hudCache[id]=value;$(id).textContent=value;} }
 function updateHUD(){ setText('score','⭐ Score '+score);
-  setText('stage','🌙 '+STAGES[stageIdx].name);
+  setText('stage',(tour?'👀 Tour · ':'🌙 ')+STAGES[stageIdx].name);
   setText('hearts','❤'.repeat(Math.max(0,hearts))+'🖤'.repeat(Math.max(0,3-hearts)));
   setText('combo','🎵 Combo ×'+combo+(shield>0?'  🛡':'')+(magnet>0?'  🧲':'')+(slow>0?'  ⏳':''));
   setText('goal','🪔 Light '+collected+'/'+STAGES[stageIdx].goal);
@@ -206,9 +210,10 @@ function updateHUD(){ setText('score','⭐ Score '+score);
   $('danceBtn').disabled=danceCD>0||state!=='playing'; }
 function endGame(win){ setState('end'); checkBadges();
   let best=0; try{ best=+localStorage.getItem('pandalRushBest')||0;
-    if(score>best){best=score;localStorage.setItem('pandalRushBest',best);} }catch(e){}
+    if(!tour&&score>best){best=score;localStorage.setItem('pandalRushBest',best);} }catch(e){} // tour score never overwrites best
   $('endTitle').textContent=win?'🌅 Dashami Dawn — You Win!':'💨 The Flame Faded…';
-  $('endText').textContent=(win?'You kept the dhunuchi flame alive through all five nights of Durga Puja. Asche bochor abar hobe — see you next year!':'The crowd surge scattered the smoke on '+STAGES[stageIdx].name+' night. The pandal lights still wait for you…')
+  $('endText').textContent=(tour?'👀 Judge Tour demo finished — this score was kept separate from your best. ':'')
+    +(win?'You kept the dhunuchi flame alive through all five nights of Durga Puja. Asche bochor abar hobe — see you next year!':'The crowd surge scattered the smoke on '+STAGES[stageIdx].name+' night. The pandal lights still wait for you…')
     +'  Final score: '+score+' · Best: '+best+' · Time: '+Math.round(elapsed)+'s'
     +' · On-beat: '+stats.onBeat+' · Fever ×'+stats.fevers+' · Dance hits: '+stats.danceHits;
   $('endBadges').innerHTML=runBadges.length
@@ -265,8 +270,11 @@ function update(dt){ // ambient fireworks/particles run on every screen
   const realDt=dt; elapsed+=realDt;
   const timeScale=slow>0?.45:1; dt*=timeScale;
   /* The beat lands when the beat bar reaches its centre mark — sound,
-     HUD and the on-beat collect window all agree on that instant.
-     audioOffsetMs lets players calibrate for Bluetooth/output latency. */
+     HUD and the on-beat collect window all agree on that instant,
+     because all three read the same beatPhase clock (no setTimeout
+     scheduling to drift apart; under heavy lag the tempo eases with
+     the clamped frame dt instead of desyncing). audioOffsetMs lets
+     players calibrate for Bluetooth/output latency. */
   const prev=beatPhase; beatPhase+=realDt*1000/BEAT_MS;
   if(Math.floor(beatPhase-.5)>Math.floor(prev-.5)){
     const bar=Math.floor(beatPhase-.5)%4===0; dhak(bar); if(bar) kansar(); }
@@ -327,11 +335,11 @@ function update(dt){ // ambient fireworks/particles run on every screen
         if(collected>=STAGES[stageIdx].goal){ stats.stagesCleared++; checkBadges();
           updateHUD(); fireworks(4);
           if(stageIdx>=STAGES.length-1){endGame(true);}
-          else{stageIdx++;hearts=Math.min(3,hearts+1);showStage();}
+          else{stageIdx++;hearts=3;showStage();} // hearts refilled each night: fair, forgiving curve
           return; } }
       updateHUD(); } }
   items=items.filter(i=>!i.dead);
-  for(const c of crowds){ c.wob+=dt*4; if(c.wave){c.ttl-=realDt; if(c.ttl<=0)c.dead=true;}
+  for(const c of crowds){ c.wob+=dt*4; if(c.wave){c.ttl-=dt; if(c.ttl<=0)c.dead=true;} // slow-time also slows wave expiry
     c.x+=(c.vx+c.kx)*dt; c.y+=c.vy*dt+c.ky*dt+Math.sin(c.wob)*22*dt;
     c.kx*=Math.pow(.02,dt); c.ky*=Math.pow(.02,dt);
     if(c.wave){ if((c.x<-90&&c.vx+c.kx<0)||(c.x>W+90&&c.vx+c.kx>0))c.dead=true; } // direction-aware: incoming waves survive spawn
@@ -453,7 +461,7 @@ function draw(){ ctx.setTransform(DPR,0,0,DPR,0,0); ctx.save();
   for(let g=0;g<5;g++){ if(g===2)continue; // no garland across the goddess's face
     for(let i=0;i<=14;i++){const x=350+g*62+Math.sin(i/14*Math.PI)*10,y=66+i*10;
     ctx.beginPath();ctx.arc(x,y,4.4,0,7);ctx.fillStyle=i%2?'#ff9d2e':'#ffd76a';ctx.fill();}}
-  ctx.textAlign='center'; drawIdol(480,150); // idol last: garlands/lights never cross her face
+  ctx.textAlign='center'; drawIdol(480,128); // raised so lion clears street; idol last, garlands never cross her face
   ctx.restore();
   /* string lights (twinkling, near parallax) */
   ctx.save();ctx.translate(parallax*-46,0);
@@ -484,7 +492,9 @@ function draw(){ ctx.setTransform(DPR,0,0,DPR,0,0); ctx.save();
     g.addColorStop(0,it.color+'cc');g.addColorStop(1,it.color+'00');
     ctx.fillStyle=g;ctx.beginPath();ctx.arc(it.x,y,32,0,7);ctx.fill();
     if(it.power&&it.ttl<3&&Math.floor(it.ttl*4)%2===0)ctx.globalAlpha=.35;
-    if(shapeCues)shapeOutline(it.x,y,21,it.shape,'#ffffff');
+    ctx.beginPath();ctx.arc(it.x,y,19,0,7);ctx.fillStyle='#10052a99';ctx.fill(); // contrast disc behind glyph
+    ctx.strokeStyle=it.color;ctx.lineWidth=2;ctx.stroke();
+    if(shapeCues)shapeOutline(it.x,y,23,it.shape,'#ffffff');
     ctx.font='30px serif';ctx.fillText(it.emoji,it.x,y+10);ctx.globalAlpha=1;}
   /* crowd revellers */
   for(const c of crowds){ctx.save();ctx.translate(c.x,c.y+(reducedMotion?0:Math.sin(c.wob)*3));
@@ -515,6 +525,7 @@ function draw(){ ctx.setTransform(DPR,0,0,DPR,0,0); ctx.save();
     ctx.scale(p.face,1);
     if(invuln>0&&danceSpin<=0&&Math.floor(elapsed*12)%2===0)ctx.globalAlpha=.4;
     if(shield>0){ctx.beginPath();ctx.arc(0,0,36,0,7);ctx.strokeStyle='#9be7ff';ctx.lineWidth=3;ctx.stroke();}
+    ctx.beginPath();ctx.ellipse(0,4,21,30,0,0,7);ctx.strokeStyle='#ffd76acc';ctx.lineWidth=2.5;ctx.stroke(); // keeper outline: never lost in crowd
     ctx.fillStyle=feverTime>0?'#e65100':'#c21807';
     ctx.beginPath();ctx.ellipse(0,12,15,20,0,0,7);ctx.fill();
     ctx.fillStyle='#ffd76a';ctx.fillRect(-15,22,30,5);
@@ -529,8 +540,10 @@ function draw(){ ctx.setTransform(DPR,0,0,DPR,0,0); ctx.save();
   for(const p of particles){ctx.globalAlpha=Math.max(0,Math.min(1,p.life))*(p.smoke?.45:1);ctx.fillStyle=p.color;
     ctx.beginPath();ctx.arc(p.x,p.y,p.r,0,7);ctx.fill();}
   ctx.globalAlpha=1;
-  for(const f of floaters){ctx.globalAlpha=Math.min(1,f.life);ctx.fillStyle=f.color;
-    ctx.font='bold '+(f.size||17)+'px Verdana';ctx.fillText(f.text,f.x,f.y);}
+  for(const f of floaters){ctx.globalAlpha=Math.min(1,f.life);
+    ctx.font='bold '+(f.size||17)+'px Verdana';
+    ctx.lineWidth=4;ctx.strokeStyle='#10052add';ctx.strokeText(f.text,f.x,f.y); // dark outline: readable over rain/crowds
+    ctx.fillStyle=f.color;ctx.fillText(f.text,f.x,f.y);}
   ctx.globalAlpha=1;ctx.strokeStyle='#9be7ff88';ctx.lineWidth=1.4;ctx.beginPath();
   for(const r of rain){ctx.moveTo(r.x,r.y);ctx.lineTo(r.x-4,r.y+15);}ctx.stroke();
   /* vignette lighting */
@@ -594,6 +607,7 @@ function syncToggles(){ $('motionBtn').setAttribute('aria-pressed',reducedMotion
   $('cbBtn').setAttribute('aria-pressed',shapeCues); }
 function bind(id,fn){ $(id).onclick=e=>{fn();e.currentTarget.blur();}; }
 bind('startBtn',()=>{audio();startGame();});
+bind('tourBtn',()=>{audio();startGame(true);});
 bind('howBtn',()=>{$('titleScreen').classList.add('hidden');
   $('howScreen').classList.remove('hidden');
   try{$('howBackBtn').focus({preventScroll:true});}catch(e){}});
@@ -643,7 +657,7 @@ window.__pandalRush={get state(){return state},get score(){return score},
   get fever(){return feverTime>0?'FEVER':Math.round(fever)},
   get crowds(){return crowds.length},get items(){return items.length},
   get stats(){return {...stats}},get badges(){return [...unlocked]},
-  get danceCD(){return danceCD},get waveTimer(){return waveTimer},
+  get danceCD(){return danceCD},get tour(){return tour},get waveTimer(){return waveTimer},
   get beatPhase(){return beatPhase},get audioOffsetMs(){return audioOffsetMs},
   get audioGraph(){return AC?{state:AC.state,masterOut:master?master.numberOfOutputs:0,limiterOut:limiterNode?limiterNode.numberOfOutputs:0,dest:!!(limiterNode&&AC.destination)}:null},
   get waveMembers(){return crowds.filter(c=>c.wave).length},

@@ -9,6 +9,13 @@ A complete, original, playable **festival browser game** built for the
 **▶ Play it live:** https://basak-works.github.io/pandal-rush/
 *(No build step, no dependencies — or just open `index.html` locally.)*
 
+> **Mechanic:** collect offerings *on the synthesized dhak beat* — combo,
+> Fever Mode and score all ride the rhythm; off-beat grabs decay your combo.
+> **Culture:** five real nights of Kolkata's Durga Puja (Shashthi → Dashami),
+> dhunuchi keeper, code-drawn Durga idol, crowd-wave boss surges.
+> **Test it in 60s:** press **👀 Judge Tour: Ashtami** on the title screen —
+> Fever nearly full, first crowd wave in ~4 seconds. Or run `node tests/qa.mjs`.
+
 ## 🎯 The pitch (30 seconds)
 
 **Beat-synced survival in a festival street.** You are the dhunuchi
@@ -24,15 +31,17 @@ chimes — is synthesized live with WebAudio. **Zero external assets.**
 
 ## 👀 Judge's 60-second tour
 
-1. **Title** — ambient revellers, quick-start chips, Start is focused
-   (just press `Enter`/`Space`).
+1. **Title** — press **👀 Judge Tour: Ashtami** (demo shortcut, score kept
+   separate from best): you land on Ashtami with the Fever meter at 68/100
+   and the first crowd wave ~4 s in. Normal Start begins at Shashthi.
 2. **Shashthi** — collect a lamp exactly as the beat bar hits its
    centre mark: combo rises, chime pitch climbs.
 3. Press **`Space`** near a reveller — dhunuchi dance knockback.
 4. Keep collecting on-beat — **🔥 Fever Mode** (double points, golden
    trail) and a **🏅 badge toast** will fire.
-5. Reach **Ashtami** (~1 minute) — ⚠ warning, then the first
-   crowd-wave boss pattern (line / V / ring) surges in.
+5. **Ashtami** — ⚠ warning at ~2 s, crowd-wave boss pattern
+   (line / V / ring) surges in at ~4 s. (In a normal run waves start
+   on Ashtami night; first wave 4 s / 4 s / 3 s on Ashtami/Navami/Dashami.)
 6. Try **🐢 Reduced motion**, **🔷 Shape cues**, the **🥁 audio-offset
    slider**, `P` pause, `M` mute — then finish on the end screen with
    badges + **📣 Share Score**.
@@ -68,7 +77,7 @@ flame alive until the farewell dawn of Dashami: *"Asche bochor abar hobe"*
   at the bottom) to raise your multiplier up to **×8**. Missing the rhythm
   lets the combo fade.
 - **Dodge the crowd:** bumping into a reveller costs a heart (you have 3,
-  +1 restored each new night) and resets your combo.
+  refilled each new night) and resets your combo.
 - **Power-ups:** 🛡 Shield blocks one surge · 🧲 Magnet pulls offerings to
   you · ⏳ Slow-time calms the street.
 - **🔥 Fever Mode:** on-beat collects fill the fever meter; full meter =
@@ -102,11 +111,11 @@ flame alive until the farewell dawn of Dashami: *"Asche bochor abar hobe"*
 |---|---|---|---|---|---|---|
 | Shashthi | 8 | 3 | ×1.00 | — | — | — |
 | Saptami | 10 | 4 | ×1.15 | — | — | — |
-| Ashtami | 12 | 5 | ×1.30 | light | 11 s | 26 s |
-| Navami | 14 | 6 | ×1.45 | heavy | 9 s | 20 s |
-| Dashami | 16 | 8 | ×1.65 | light | 7 s | 15 s |
+| Ashtami | 12 | 4 | ×1.30 | light | 4 s | 26 s |
+| Navami | 14 | 5 | ×1.45 | heavy | 4 s | 20 s |
+| Dashami | 16 | 6 | ×1.65 | light | 3 s | 15 s |
 
-+1 heart restored each night. Wave revellers despawn after crossing
+Hearts refill to 3 each night. Wave revellers despawn after crossing
 (14 s TTL) and total crowd is hard-capped, so the street can never
 flood. Slow-time slows the crowd/street only — never the keeper, the
 beat or your cooldowns. Hitboxes are forgiving: grazes don't hurt.
@@ -184,24 +193,35 @@ Automated soak test is committed in [`tests/qa.mjs`](tests/qa.mjs)
 (no dependencies; drives headless Chrome over CDP):
 
 ```bash
-CHROME=/path/to/chrome node tests/qa.mjs
+node tests/qa.mjs            # auto-detects Chrome/Chromium
+CHROME=/path/to/chrome node tests/qa.mjs   # if yours is elsewhere
 ```
 
-Latest run: **36/36 checks passed** — demo autopilot, HUD visibility,
+Latest run: **43/43 checks passed** — demo autopilot, HUD visibility,
 pause/resume/mute labels + ARIA, dance cooldown, all 5 stages,
-crowd-wave hard cap, **audio graph reaches the speakers
-(master → limiter → destination)**, **wave members survive spawn**
+crowd-wave hard cap, **audio actually connected to the speakers**
+(`AudioNode.connect` instrumented before page load — a broken
+limiter→master loop provably fails this check), **wave members survive spawn**
 (direction-aware culling), Fever trigger, win + game-over paths,
 badges, Play Again restart, audio-offset slider,
 reduced-motion/shape-cue toggles, double-tap dance vs
-steering-drag (no false trigger), **57 FPS** while playing,
-portrait Start button fully on-screen, landscape beat bar
-on-screen, and **zero console errors** on desktop + mobile.
+steering-drag (no false trigger), **Judge Tour entry**
+(Ashtami + Fever 68 + early wave, Restart exits tour), **Share Score
+fallback status**, FPS ≥50 while playing (58 in latest run; headless
+FPS varies with machine load), portrait Start/How-to/end-screen
+buttons on-screen, landscape beat bar on-screen, and **zero console
+errors** on desktop + mobile.
 
-Plus a full autopilot soak: Shashthi → Dashami **win** in ~40 s
-(score 5290, 2 hearts left, 6 badges, crowd peaked at 9), zero
-console errors. Title/gameplay/mobile/social screenshots are captured
-headlessly from the real game and visually inspected.
+Plus bot verification: crowd wave appeared in **5/5 Ashtami autopilot
+runs**, and a full autopilot soak Shashthi → Dashami **won**
+(score 4185, 1 heart left). Title/gameplay/mobile/social screenshots
+are captured headlessly from the real game and visually inspected.
+
+**Automated vs manual QA (honest):** the suite proves logic, layout,
+audio-graph connection and error-freedom headlessly. It cannot hear:
+beat-to-ear sync, volume balance and Bluetooth lag need a human ear
+(that is what the ±200 ms offset slider is for), and real-phone touch
+feel was checked via emulated viewports, not a physical device.
 
 ## ⚠ Known limitations (honest list)
 
@@ -211,8 +231,9 @@ headlessly from the real game and visually inspected.
   they vary slightly by platform; shape cues cover colour-blind play.
 - Best score, badges and audio offset persist in `localStorage` only —
   no accounts, no server, no analytics.
-- Very old browsers without Canvas/WebAudio/Pointer Events won't run
-  it; any modern Chrome/Edge/Firefox/Safari will.
+- **Browser support:** any modern Chrome/Edge/Firefox/Safari with
+  Canvas, WebAudio and Pointer Events. Very old browsers without
+  those won't run it.
 
 ## 🙏 Credits
 
