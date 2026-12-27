@@ -25,8 +25,13 @@ Off-beat grabs decay your combo. Fill the Fever meter for double
 points, spin the dhunuchi dance to scatter crowd surges, and survive
 five nights (Shashthi → Dashami) of rising crowds, rain and
 choreographed crowd-wave boss patterns. Every pixel is code-drawn
-canvas art (including a stylised Durga idol with chalchitra arch,
-mukut and trishul) and every sound — dhak, kansar bell, conch,
+2.5D canvas art: fully articulated characters (faces, hair, kurta/sari
+with cloth folds, two-segment arms, animated legs — the keeper carries
+a smoking dhunuchi with glowing embers), a ten-armed Durga idol with
+weapons, jewellery, chalchitra arch and lion vahana inside a pillared
+pandal facade, perspective street with festival carpet, rangoli, lamp
+posts and food/flower stalls. The static scene is pre-rendered to an
+offscreen canvas so the detailed art still runs at 50+ FPS and every sound — dhak, kansar bell, conch,
 chimes — is synthesized live with WebAudio. **Zero external assets.**
 
 ## 👀 Judge's 60-second tour
@@ -130,7 +135,7 @@ beat or your cooldowns. Hitboxes are forgiving: grazes don't hurt.
 | 💃 Dhunuchi Dance | Spin knockback move, +25/reveller, cooldown meter |
 | ⚠ Boss waves | Line / V / ring crowd patterns with warning banner |
 | 🛡🧲⏳ Power-ups | Shield, magnet, slow-time |
-| 🎆 Visual wow | Parallax skyline/pandal/lights, twinkling bulbs, fireworks, lamp-glow lighting, vignette, smoke trail |
+| 🎆 Visual wow | Detailed 2.5D characters (faces/hair/kurta-sari/animated limbs), ten-armed idol + lion in pillared pandal, perspective carpet street, stalls, lamp posts, parallax, fireworks, pre-rendered static scene for 50+ FPS |
 | 🔊 Synthesized sound | Dhak drum, kansar bell, conch shell, pentatonic chimes, crowd cheer — WebAudio, no audio files |
 | ♿ Accessibility | Reduced-motion toggle (respects OS; kills shake/parallax/spin/bob/twinkle, cuts particles), colour-blind shape cues, focus rings + focus management, ARIA live announcements, zoom allowed |
 | 📱 Mobile | Drag movement, big DANCE button, double-tap dance, responsive 16:9 |
