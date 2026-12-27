@@ -199,6 +199,15 @@ check('beat window wider early (Shashthi .16 > Dashami .11)',
   await s.ev(`__pandalRush.beatWindow`) === .16);
 await s.ev(`__pandalRush.gotoStage(4)`);
 check('beat window tightens late', await s.ev(`__pandalRush.beatWindow`) === .11);
+// pass16 perfect-beat depth: inner half of window counts separately
+await s.ev(`__pandalRush.gotoStage(0);__pandalRush.clearItems();__pandalRush.clearCrowds()`);
+const perfectBefore = await s.ev(`__pandalRush.stats.perfectBeat`);
+await s.ev(`__pandalRush.setPlayer(480,430);__pandalRush.setBeatPhase(10.5+__pandalRush.audioOffsetMs/560);__pandalRush.placeItem(480,466)`); // offset-aware: lands on beat centre
+await sleep(350);
+check('pass16 perfect beat (inner half) tracked + on-beat',
+  await s.ev(`__pandalRush.stats.perfectBeat`) > perfectBefore &&
+  await s.ev(`__pandalRush.stats.onBeat`) >= 1,
+  'perfect='+await s.ev(`__pandalRush.stats.perfectBeat`));
 const untBefore = await s.ev(`__pandalRush.stats.untouchableNights`);
 await s.ev(`__pandalRush.gotoStage(1);__pandalRush.clearItems();
   __pandalRush.placeItem(480,466)`); await sleep(500);
@@ -304,6 +313,15 @@ await sleep(500);
 check('pass15 tour holds Ashtami clear until checks complete', await s.ev(
   `__pandalRush.state==='playing'&&__pandalRush.stage==='Ashtami'&&__pandalRush.tourGoalAt!==null&&!__pandalRush.tourChecksDone`),
   await s.ev(`__pandalRush.stage+'/'+__pandalRush.state+' goalAt='+__pandalRush.tourGoalAt`));
+// pass16: hold is invulnerable (1 heart + direct hit cannot kill) and
+// forces a second wave soon if dance check is still open
+check('pass16 hold forces second wave (timer pulled to ≤2.5s)',
+  await s.ev(`__pandalRush.tourHold===true&&__pandalRush.tourHoldWaveForced===true&&__pandalRush.waveTimer<=2.6`),
+  'waveIn='+await s.ev(`__pandalRush.waveTimer`));
+await s.ev(`__pandalRush.setHearts(1);__pandalRush.hurtNow()`); await sleep(600);
+check('pass16 tour hold invulnerability: no death after goal',
+  await s.ev(`__pandalRush.state==='playing'&&__pandalRush.stage==='Ashtami'&&__pandalRush.hearts===1`),
+  await s.ev(`__pandalRush.stage+'/'+__pandalRush.state+' hearts='+__pandalRush.hearts`));
 await s.ev(`__pandalRush.clearItems();__pandalRush.placeConch()`); await sleep(450);
 await s.ev(`__pandalRush.grantFever();__pandalRush.clearItems();__pandalRush.placeItem(480,466)`); await sleep(450);
 await waitDanceReady(s);
@@ -459,6 +477,9 @@ check('portrait Judge Tour pill sits below game frame (never covers street/warni
   await s.ev(`(()=>{const p=document.querySelector('#tourStep').getBoundingClientRect(),
     w=document.querySelector('#wrap').getBoundingClientRect();
     return 'pill '+Math.round(p.top)+'-'+Math.round(p.bottom)+' wrapBottom '+Math.round(w.bottom)})()`));
+check('pass16 portrait rotate tip hidden while tour pill visible', await s.ev(
+  `!document.querySelector('#tourStep').classList.contains('hidden')&&
+   getComputedStyle(document.querySelector('#rotateHint')).display==='none'`));
 check('portrait badge toast sits below game frame (never covers keeper/street)', await s.ev(
   `(()=>{const t=document.querySelector('#toast');
     t.textContent='🏅 Badge unlocked: ✨ Untouchable Night';
