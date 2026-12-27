@@ -107,6 +107,27 @@ check('audio actually connected to speakers (__toSpeakers instrumented)', await 
 await s.ev(`__pandalRush.gotoStage(2);__pandalRush.waveNow()`); await sleep(1200);
 check('wave members survive spawn (direction-aware cull)', await s.ev(`__pandalRush.waveMembers`)>=4,
   'wave='+await s.ev(`__pandalRush.waveMembers`));
+// pass 8 street bounds: offerings/power-ups never on idol/sky, feet collect
+const bounds = await s.ev(`__pandalRush.sampleSpawns()`);
+check('offerings spawn on street only (y 235..485)',
+  bounds.itemMin >= 235 && bounds.itemMax <= 485, JSON.stringify(bounds));
+check('power-ups spawn on street only (y 240..460)',
+  bounds.powerMin >= 240 && bounds.powerMax <= 460, JSON.stringify(bounds));
+await s.ev(`__pandalRush.gotoStage(0);__pandalRush.setPlayer(480,0)`);
+await sleep(350);
+check('keeper clamped to street top (y>=168)', await s.ev(`__pandalRush.playerY`) >= 168,
+  'y=' + await s.ev(`__pandalRush.playerY`));
+await s.ev(`__pandalRush.setPlayer(480,9999)`); await sleep(350);
+check('keeper clamped to street bottom (y<=478)', await s.ev(`__pandalRush.playerY`) <= 478,
+  'y=' + await s.ev(`__pandalRush.playerY`));
+await s.ev(`__pandalRush.gotoStage(0);__pandalRush.setPlayer(480,340);
+  __pandalRush.clearItems();__pandalRush.placeItem(480,340-70)`);
+await sleep(500);
+check('offering at head height is NOT collected (feet pickup)',
+  await s.ev(`__pandalRush.collected`) === 0,
+  'collected='+await s.ev(`__pandalRush.collected`)+' items='+await s.ev(`__pandalRush.itemCount`));
+await s.ev(`__pandalRush.placeItem(480,340+36)`); await sleep(500);
+check('offering at feet IS collected', await s.ev(`__pandalRush.collected`) >= 1);
 // fever via grant + collect
 await s.ev(`__pandalRush.gotoStage(0);__pandalRush.grantFever();__pandalRush.collectGoal()`);
 await sleep(600);
@@ -205,6 +226,14 @@ check('portrait phone shows rotate hint', await s.ev(
 check('portrait Start button fully on-screen', await s.ev(
   `(()=>{const b=document.querySelector('#startBtn').getBoundingClientRect();
     return b.top>=0&&b.bottom<=innerHeight&&b.left>=0&&b.right<=innerWidth})()`));
+check('portrait Judge Tour button fully visible (fixed safe-centre menu)', await s.ev(
+  `(()=>{const b=document.querySelector('#tourBtn').getBoundingClientRect();
+    const cs=getComputedStyle(document.querySelector('#titleScreen'));
+    return b.top>=0&&b.bottom<=innerHeight&&b.left>=0&&b.right<=innerWidth
+      &&cs.position==='fixed'&&cs.justifyContent.includes('safe')
+      &&cs.backgroundImage.includes('radial-gradient')})()`),
+  await s.ev(`(()=>{const cs=getComputedStyle(document.querySelector('#titleScreen'));
+    return cs.position+' / '+cs.justifyContent})()`));
 check('zero console errors (mobile portrait)', s.errors().length === 0);
 await s.ev(`document.querySelector('#howBtn').click()`); await sleep(300);
 check('portrait How-to back button reachable on-screen', await s.ev(
