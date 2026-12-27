@@ -1,0 +1,178 @@
+// Pandal Rush automated QA / soak test — no dependencies (Node 18+).
+// Usage:
+//   CHROME=/path/to/chrome node tests/qa.mjs
+// Serves the game itself, drives headless Chrome over CDP, exercises
+// title → all 5 stages → win/game-over, pause/mute/restart, dance
+// cooldown, crowd-wave cap, fever, badges, audio-offset slider,
+// accessibility toggles, touch double-tap vs drag, mobile layouts,
+// FPS, and fails on any console error.
+import { spawn } from 'node:child_process';
+import { existsSync } from 'node:fs';
+
+const PORT = 8766, CDP = 9334;
+const chromeCandidates = [process.env.CHROME,
+  '/usr/bin/google-chrome', '/usr/bin/chromium', '/usr/bin/chromium-browser',
+  process.env.HOME + '/.cache/ms-playwright/chromium_headless_shell-1243/chrome-headless-shell-linux64/chrome-headless-shell'];
+const CHROME = chromeCandidates.find(p => p && existsSync(p));
+if (!CHROME) { console.error('Set CHROME=/path/to/chrome'); process.exit(2); }
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+// headless frame pacing can dilate game time (dt clamp) — poll, don't assume
+async function waitDanceReady(s){ for(let i=0;i<40;i++){
+  if(await s.ev(`__pandalRush.danceCD===0`))return true; await sleep(250);} return false; }
+let pass = 0, fail = 0;
+const check = (name, ok, extra = '') => {
+  console.log((ok ? '✓ ' : '✗ ') + name + (extra ? ' — ' + extra : ''));
+  ok ? pass++ : fail++;
+};
+
+const server = spawn('python3', ['-m', 'http.server', String(PORT)], { stdio: 'ignore' });
+await sleep(700);
+async function launch(url, width = 1280, height = 800) {
+  const proc = spawn(CHROME, ['--headless', '--no-sandbox', '--disable-gpu',
+    `--remote-debugging-port=${CDP}`, `--window-size=${width},${height}`, 'about:blank'],
+    { stdio: 'ignore' });
+  let targets;
+  for (let i = 0; i < 50; i++) {
+    try { targets = await (await fetch(`http://127.0.0.1:${CDP}/json`)).json(); break; }
+    catch { await sleep(200); }
+  }
+  const ws = new WebSocket(targets[0].webSocketDebuggerUrl);
+  await new Promise(r => ws.addEventListener('open', r, { once: true }));
+  let id = 0; const pending = new Map(); const events = [];
+  ws.addEventListener('message', e => {
+    const m = JSON.parse(e.data);
+    if (m.id && pending.has(m.id)) { pending.get(m.id)(m); pending.delete(m.id); }
+    else if (m.method) events.push(m);
+  });
+  const send = (method, params = {}) => new Promise(res => {
+    const i = ++id; pending.set(i, res); ws.send(JSON.stringify({ id: i, method, params }));
+  });
+  await send('Page.enable'); await send('Runtime.enable'); await send('Log.enable');
+  await send('Emulation.setDeviceMetricsOverride',
+    { width, height, deviceScaleFactor: 2, mobile: width < 600 });
+  await send('Page.navigate', { url }); await sleep(900);
+  const ev = async expr => {
+    const r = await send('Runtime.evaluate',
+      { expression: expr, returnByValue: true, awaitPromise: true });
+    if (r.result?.exceptionDetails)
+      throw new Error(JSON.stringify(r.result.exceptionDetails).slice(0, 400));
+    return r.result?.result?.value;
+  };
+  const errors = () => events.filter(e =>
+    e.method === 'Runtime.exceptionThrown' ||
+    (e.method === 'Log.entryAdded' && e.params.entry.level === 'error') ||
+    (e.method === 'Runtime.consoleAPICalled' && e.params.type === 'error'));
+  return { ev, errors, close: () => { try { ws.close(); } catch {} proc.kill(); } };
+}
+
+const base = `http://localhost:${PORT}/index.html`;
+let s = await launch(base + '?demo=1');
+await sleep(1500);
+check('demo autopilot reaches playing', await s.ev(`__pandalRush.state`) === 'playing');
+await s.ev(`window.__pandalRushAutopilot=false`);
+check('HUD visible while playing',
+  await s.ev(`getComputedStyle(document.querySelector('#hud')).visibility`) === 'visible');
+// pause / resume / mute
+await s.ev(`dispatchEvent(new KeyboardEvent('keydown',{code:'KeyP'}))`);
+check('P pauses + label flips', await s.ev(
+  `__pandalRush.state==='paused' && document.querySelector('#pauseBtn').textContent.includes('Resume')`));
+await s.ev(`dispatchEvent(new KeyboardEvent('keydown',{code:'KeyP'}))`);
+check('P resumes', await s.ev(`__pandalRush.state`) === 'playing');
+await s.ev(`dispatchEvent(new KeyboardEvent('keydown',{code:'KeyM'}))`);
+check('M mutes + aria-pressed', await s.ev(
+  `document.querySelector('#muteBtn').getAttribute('aria-pressed')==='true'`));
+// dance cooldown (wait out any autopilot dance first)
+await waitDanceReady(s);
+await s.ev(`__pandalRush.dance()`);
+check('dance starts cooldown', await s.ev(`__pandalRush.danceCD>2.5 && document.querySelector('#danceBtn').disabled`));
+check('dance cooldown ends ~3s', await waitDanceReady(s));
+// every stage + wave cap
+for (let i = 0; i < 5; i++) {
+  await s.ev(`__pandalRush.gotoStage(${i})`); await sleep(250);
+  check('stage ' + (i + 1) + ' plays', await s.ev(`__pandalRush.state`) === 'playing',
+    await s.ev(`__pandalRush.stage`));
+}
+await s.ev(`for(let i=0;i<10;i++)__pandalRush.waveNow()`);
+check('crowd hard cap ≤22 after 10 waves', await s.ev(`__pandalRush.crowds<=22`),
+  'crowds=' + await s.ev(`__pandalRush.crowds`));
+// fever via grant + collect
+await s.ev(`__pandalRush.gotoStage(0);__pandalRush.grantFever();__pandalRush.collectGoal()`);
+await sleep(600);
+check('fever triggers', await s.ev(`__pandalRush.fever`) === 'FEVER');
+// win path
+await s.ev(`__pandalRush.gotoStage(4);__pandalRush.collectGoal()`);
+await sleep(700);
+check('Dashami goal → win screen', await s.ev(
+  `__pandalRush.state==='end' && !document.querySelector('#endScreen').classList.contains('hidden')`));
+check('badges recorded', await s.ev(`__pandalRush.badges.length>0`),
+  await s.ev(`__pandalRush.badges.join(',')`));
+// restart from end screen
+await s.ev(`document.querySelector('#againBtn').click()`); await sleep(300);
+check('Play Again → stage screen', await s.ev(`__pandalRush.state`) === 'stage');
+// game-over path
+await s.ev(`__pandalRush.begin();__pandalRush.setHearts(1);__pandalRush.hurtNow()`);
+await sleep(600);
+check('last heart lost → game over', await s.ev(`__pandalRush.state`) === 'end');
+// audio offset slider persists
+await s.ev(`(()=>{const sl=document.querySelector('#audioOffset');sl.value=120;
+  sl.dispatchEvent(new Event('input',{bubbles:true}));})()`);
+check('audio offset applies', await s.ev(`__pandalRush.audioOffsetMs`) === 120);
+// accessibility toggles
+await s.ev(`document.querySelector('#motionBtn').click();
+            document.querySelector('#cbBtn').click()`);
+check('reduced-motion + shape-cues toggles', await s.ev(
+  `document.querySelector('#motionBtn').getAttribute('aria-pressed')==='true' &&
+   document.querySelector('#cbBtn').getAttribute('aria-pressed')==='true'`));
+// touch: double-tap dances, steering drag does not
+await s.ev(`__pandalRush.gotoStage(0)`);
+await waitDanceReady(s);
+await s.ev(`(()=>{const cv=document.querySelector('#game'),r=cv.getBoundingClientRect();
+  const tap=(x,y)=>cv.dispatchEvent(new PointerEvent('pointerdown',
+    {clientX:r.left+x,clientY:r.top+y,pointerId:1,bubbles:true}));
+  tap(300,300);tap(305,302);
+  cv.dispatchEvent(new PointerEvent('pointerup',{pointerId:1,bubbles:true}));})()`);
+check('double-tap dances', await s.ev(`__pandalRush.danceCD>0`));
+await waitDanceReady(s);
+await s.ev(`(()=>{const cv=document.querySelector('#game'),r=cv.getBoundingClientRect();
+  const fire=(type,x,y)=>cv.dispatchEvent(new PointerEvent(type,
+    {clientX:r.left+x,clientY:r.top+y,pointerId:1,bubbles:true}));
+  fire('pointerdown',200,300);fire('pointermove',500,300);fire('pointerup',500,300);
+  fire('pointerdown',505,300);})()`);
+check('steering drag does not dance', await s.ev(`__pandalRush.danceCD===0`), 'cd='+await s.ev(`__pandalRush.danceCD`));
+// FPS
+const fps = await s.ev(`new Promise(res=>{let n=0;const t0=performance.now();
+  (function f(){n++;performance.now()-t0<3000?requestAnimationFrame(f):res(Math.round(n/3))})()})`);
+check('FPS ≥ 50 while playing', fps >= 50, fps + ' fps');
+check('zero console errors (desktop soak)', s.errors().length === 0,
+  JSON.stringify(s.errors()).slice(0, 200));
+s.close(); await sleep(600);
+
+// fresh title: HUD hidden, Space on focused Start works natively
+s = await launch(base);
+check('HUD hidden on title', await s.ev(
+  `getComputedStyle(document.querySelector('#hud')).visibility`) === 'hidden');
+check('Start focused for keyboard players', await s.ev(
+  `document.activeElement.id`) === 'startBtn');
+await s.ev(`document.querySelector('#howBtn').click()`);
+check('How-to opens', await s.ev(
+  `!document.querySelector('#howScreen').classList.contains('hidden')`));
+await s.ev(`dispatchEvent(new KeyboardEvent('keydown',{code:'Escape'}))`);
+check('Escape closes How-to', await s.ev(
+  `document.querySelector('#howScreen').classList.contains('hidden')`));
+check('zero console errors (title)', s.errors().length === 0);
+s.close(); await sleep(600);
+
+// mobile portrait: rotate hint; landscape: no hint
+s = await launch(base, 360, 640);
+check('portrait phone shows rotate hint', await s.ev(
+  `getComputedStyle(document.querySelector('#rotateHint')).display`) === 'block');
+check('zero console errors (mobile portrait)', s.errors().length === 0);
+s.close(); await sleep(600);
+s = await launch(base, 740, 360);
+check('landscape phone hides rotate hint', await s.ev(
+  `getComputedStyle(document.querySelector('#rotateHint')).display`) === 'none');
+s.close();
+
+server.kill();
+console.log(`\n${pass} passed, ${fail} failed`);
+process.exit(fail ? 1 : 0);
