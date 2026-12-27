@@ -135,7 +135,7 @@ beat or your cooldowns. Hitboxes are forgiving: grazes don't hurt.
 | 💃 Dhunuchi Dance | Spin knockback move, +25/reveller, cooldown meter |
 | ⚠ Boss waves | Line / V / ring crowd patterns with warning banner |
 | 🛡🧲⏳ Power-ups | Shield, magnet, slow-time |
-| 🎆 Visual wow | Detailed 2.5D characters (faces/hair/kurta-sari/animated limbs), ten-armed idol + lion in pillared pandal, perspective carpet street, stalls, lamp posts, parallax, fireworks, pre-rendered static scene for 50+ FPS |
+| 🎆 Visual wow | Detailed 2.5D characters (faces/hair/kurta-sari/animated limbs), keeper in red-and-gold with yellow marker + rim light against a cooler-coloured crowd, offerings always drawn on top, ten-armed idol (curved fan arms) + lion in pillared pandal, perspective carpet street, stalls, lamp posts, parallax, fireworks, pre-rendered static scene for 50+ FPS |
 | 🔊 Synthesized sound | Dhak drum, kansar bell, conch shell, pentatonic chimes, crowd cheer — WebAudio, no audio files |
 | ♿ Accessibility | Reduced-motion toggle (respects OS; kills shake/parallax/spin/bob/twinkle, cuts particles), colour-blind shape cues, focus rings + focus management, ARIA live announcements, zoom allowed |
 | 📱 Mobile | Drag movement, big DANCE button, double-tap dance, responsive 16:9 |
@@ -202,7 +202,7 @@ node tests/qa.mjs            # auto-detects Chrome/Chromium
 CHROME=/path/to/chrome node tests/qa.mjs   # if yours is elsewhere
 ```
 
-Latest run: **43/43 checks passed** — demo autopilot, HUD visibility,
+Latest run: **50/50 checks passed** — demo autopilot, HUD visibility,
 pause/resume/mute labels + ARIA, dance cooldown, all 5 stages,
 crowd-wave hard cap, **audio actually connected to the speakers**
 (`AudioNode.connect` instrumented before page load — a broken
@@ -212,14 +212,19 @@ badges, Play Again restart, audio-offset slider,
 reduced-motion/shape-cue toggles, double-tap dance vs
 steering-drag (no false trigger), **Judge Tour entry**
 (Ashtami + Fever 68 + early wave, Restart exits tour), **Share Score
-fallback status**, FPS ≥50 while playing (58 in latest run; headless
-FPS varies with machine load), portrait Start/How-to/end-screen
-buttons on-screen, landscape beat bar on-screen, and **zero console
-errors** on desktop + mobile.
+fallback status**, **street bounds** (300 sampled spawns: offerings
+only y 235–485, power-ups only y 240–460 — never on the idol or sky;
+keeper clamped y 168–478; an offering at head height is not
+collected, one at the feet is), FPS ≥50 while playing (59 in latest
+run; headless FPS varies with machine load), portrait
+Start/**Judge Tour**/How-to/end-screen buttons fully on-screen
+(portrait menus are full-viewport, safe-centred, dark radial),
+landscape beat bar on-screen, and **zero console errors** on
+desktop + mobile.
 
-Plus bot verification: crowd wave appeared in **5/5 Ashtami autopilot
-runs**, and a full autopilot soak Shashthi → Dashami **won**
-(score 4185, 1 heart left). Title/gameplay/mobile/social screenshots
+Plus earlier bot verification (pass 6): crowd wave appeared in
+**5/5 Ashtami autopilot runs**, and a full autopilot soak
+Shashthi → Dashami **won** (score 4185, 1 heart left). Title/gameplay/mobile/social screenshots
 are captured headlessly from the real game and visually inspected.
 
 **Automated vs manual QA (honest):** the suite proves logic, layout,
@@ -232,8 +237,9 @@ feel was checked via emulated viewports, not a physical device.
 
 - Sound starts only after the first user gesture (browser autoplay
   policy) — by design; the title screen is silent until you press Start.
-- Emoji item glyphs (🪔🍮🌼) render in the player's OS emoji font, so
-  they vary slightly by platform; shape cues cover colour-blind play.
+- Offerings are code-drawn shaded objects (diya/sandesh/marigold),
+  not emoji; HUD/button emoji still render in the player's OS emoji
+  font and vary slightly by platform. Shape cues cover colour-blind play.
 - Best score, badges and audio offset persist in `localStorage` only —
   no accounts, no server, no analytics.
 - **Browser support:** any modern Chrome/Edge/Firefox/Safari with
