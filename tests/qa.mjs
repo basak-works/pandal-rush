@@ -160,6 +160,37 @@ await s.ev(`document.querySelector('#motionBtn').click();
 check('reduced-motion + shape-cues toggles', await s.ev(
   `document.querySelector('#motionBtn').getAttribute('aria-pressed')==='true' &&
    document.querySelector('#cbBtn').getAttribute('aria-pressed')==='true'`));
+
+// pass 10: dead-reset regression, toast off idol, distinct shape cues, conch wrinkle
+await s.ev(`__pandalRush.gotoStage(0);__pandalRush.dirtyRunState();
+  document.querySelector('#restartBtn').click()`);
+await sleep(300);
+check('restart resets collected + power timers (dead-comment regression)', await s.ev(
+  `__pandalRush.collected===0 && Object.values(__pandalRush.powerTimers).every(v=>v===0)`),
+  JSON.stringify(await s.ev(`__pandalRush.powerTimers`)));
+await s.ev(`document.querySelector('#stageBtn').click()`); await sleep(300);
+check('badge toast sits low, off the idol (bottom band of wrap)', await s.ev(
+  `(()=>{const t=document.querySelector('#toast');t.textContent='🏅 Badge unlocked: 🪔 First Light';
+    t.classList.remove('hidden');const r=t.getBoundingClientRect(),
+    w=document.querySelector('#wrap').getBoundingClientRect();
+    const ok=r.top>w.top+w.height*.55&&r.bottom<=w.bottom&&r.left>=w.left&&r.right<=w.right;
+    t.classList.add('hidden');return ok})()`));
+check('shape cues: offering vs power-up shapes all distinct', await s.ev(
+  `(()=>{const o=__pandalRush.itemShapes.map(x=>x.split(':')[1]);
+    const pw=__pandalRush.powerShapes.map(x=>x.split(':')[1]);
+    return new Set([...o,...pw]).size===o.length+pw.length
+      && __pandalRush.itemShapes.includes('conch:star')})()`),
+  await s.ev(`__pandalRush.itemShapes.concat(__pandalRush.powerShapes).join(' ')`));
+const kindsEarly = await s.ev(`__pandalRush.sampleKinds(2)`);
+const kindsLate = await s.ev(`__pandalRush.sampleKinds(3)`);
+check('conch offering: absent before Navami, present Navami/Dashami',
+  !kindsEarly.conch && kindsLate.conch > 40 && kindsLate.conch < 180,
+  JSON.stringify({early:kindsEarly,late:kindsLate}));
+await s.ev(`__pandalRush.gotoStage(3);__pandalRush.clearItems();__pandalRush.placeConch()`);
+await sleep(500);
+check('conch collects toward goal', await s.ev(`__pandalRush.collected`) >= 1,
+  'collected='+await s.ev(`__pandalRush.collected`)+' score='+await s.ev(`__pandalRush.score`));
+
 // touch: double-tap dances, steering drag does not
 await s.ev(`__pandalRush.gotoStage(0)`);
 await waitDanceReady(s);
