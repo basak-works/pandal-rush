@@ -29,11 +29,11 @@ const W=960,H=540;                 // logical game size (CSS scales it)
 let DPR=1;                          // backing-store scale for crisp retina
 const $=id=>document.getElementById(id);
 const STAGES=[
- {name:'Shashthi ষষ্ঠী', goal:8,  crowd:3, speed:1.0, rain:0,  wave:0,  fact:'Shashthi opens the festival: the goddess Durga is welcomed to her earthly home, and the pandals light up for the first night of pandal-hopping.'},
- {name:'Saptami সপ্তমী',  goal:10, crowd:4, speed:1.15,rain:0,  wave:0,  fact:'On Saptami morning, the Nabapatrika — nine sacred plants tied together — is bathed in the river and installed beside the goddess.'},
- {name:'Ashtami অষ্টমী',  goal:12, crowd:4, speed:1.3, rain:14, wave:26, fact:'Maha Ashtami is the grandest day: devotees offer anjali flowers, and the dhunuchi dance swirls fragrant smoke before the goddess.'},
- {name:'Navami নবমী',   goal:14, crowd:5, speed:1.45,rain:22, wave:20, fact:'Navami is the last full day of celebration — bhog feasts, drum beats and streets packed with joyful crowds until late night.'},
- {name:'Dashami দশমী',  goal:16, crowd:6, speed:1.65,rain:10, wave:15, fact:'Dashami bids farewell: sindoor khela, processions and immersion in the river — with the promise, “Asche bochor abar hobe” — she will return next year.'}
+ {name:'Shashthi', goal:8,  crowd:3, speed:1.0, rain:0,  wave:0,  fact:'Shashthi opens the festival: the goddess Durga is welcomed to her earthly home, and the pandals light up for the first night of pandal-hopping.'},
+ {name:'Saptami',  goal:10, crowd:4, speed:1.15,rain:0,  wave:0,  fact:'On Saptami morning, the Nabapatrika — nine sacred plants tied together — is bathed in the river and installed beside the goddess.'},
+ {name:'Ashtami',  goal:12, crowd:4, speed:1.3, rain:14, wave:26, fact:'Maha Ashtami is the grandest day: devotees offer anjali flowers, and the dhunuchi dance swirls fragrant smoke before the goddess.'},
+ {name:'Navami',   goal:14, crowd:5, speed:1.45,rain:22, wave:20, fact:'Navami is the last full day of celebration — bhog feasts, drum beats and streets packed with joyful crowds until late night.'},
+ {name:'Dashami',  goal:16, crowd:6, speed:1.65,rain:10, wave:15, fact:'Dashami bids farewell: sindoor khela, processions and immersion in the river — with the promise, “Asche bochor abar hobe” — she will return next year.'}
 ];
 const ITEM_TYPES=[
  {kind:'light', emoji:'🪔',points:50,color:'#ffd76a',shape:'circle'},
@@ -153,7 +153,7 @@ function startGame(tourMode){ tour=!!tourMode;
   $('shareStatus').textContent=''; showStage(); }
 function showStage(){ setState('stage'); const s=STAGES[stageIdx];
   clearField(); spawnAmbient();
-  $('stageTitle').textContent='🌙 '+s.name+' Night';
+  $('stageTitle').textContent='🌙 '+s.name+' Night · '+['ষষ্ঠী','সপ্তমী','অষ্টমী','নবমী','দশমী'][stageIdx];
   $('stageFact').textContent=(tour&&stageIdx===2?'👀 JUDGE TOUR (demo — score kept separate, no badges): 🐚 collect the conch → 🥁 on-beat grabs light 🔥 Fever → 💃 dance into the crowd wave. ':'')
     +s.fact+'  Goal: collect '+s.goal+' lights & offerings.'
     +(stageIdx>0?'  ❤ Hearts refilled.':'')
@@ -275,7 +275,7 @@ function endGame(win){ setState('end'); checkBadges();
   $('endTitle').textContent=win?'🌅 Dashami Dawn — You Win!':'💨 The Flame Faded…';
   $('endText').textContent=(tour?'👀 Judge Tour demo finished — this score was kept separate from your best. ':'')
     +(win?'You kept the dhunuchi flame alive through all five nights of Durga Puja. Asche bochor abar hobe — see you next year!':'The crowd surge scattered the smoke on '+STAGES[stageIdx].name+' night. The pandal lights still wait for you…')
-    +'  Final score: '+score+' · Best: '+best+' · Time: '+Math.round(elapsed)+'s'
+    +'  Final score: '+score+' · Best: '+best+(!tour&&score>0&&score===best?' 🏆 Personal best!':'')+' · Time: '+Math.round(elapsed)+'s'
     +' · On-beat: '+stats.onBeat+' (🌟 '+stats.perfectBeat+' perfect) · Fever ×'+stats.fevers+' · Dance hits: '+stats.danceHits;
   $('endBadges').innerHTML=runBadges.length
     ?runBadges.map(b=>'<span>'+b.icon+' '+b.name+'</span>').join('')
@@ -1165,7 +1165,7 @@ function draw(){ ctx.setTransform(DPR,0,0,DPR,0,0); ctx.save();
   if(!keeperDrawn)drawKeeper();
   /* offerings + power-ups on top of everyone: always readable */
   for(const it of items){const y=it.y+(reducedMotion?0:Math.sin(it.bob)*5);
-    drawItem(it,y,t);
+    drawItem(it,y,t); if(it.kind==='conch'){ctx.font='bold 18px Verdana';ctx.textAlign='center';ctx.lineWidth=4;ctx.strokeStyle='rgba(16,5,42,.95)';ctx.strokeText('🐚 CONCH',it.x,y-30);ctx.fillStyle='#b6f2ff';ctx.fillText('🐚 CONCH',it.x,y-30);}
     /* cue on top of art+glow (dark halo, then white) so it stays readable */
     if(shapeCues){shapeOutline(it.x,y,29,it.shape,'rgba(10,3,32,.9)');
       shapeOutline(it.x,y,29,it.shape,'#ffffff');}}
@@ -1183,7 +1183,7 @@ function draw(){ ctx.setTransform(DPR,0,0,DPR,0,0); ctx.save();
   ctx.fillStyle=GRAD.vignette;ctx.fillRect(0,0,W,H);
   if(state==='paused'){ctx.fillStyle='rgba(16,5,42,.72)';ctx.fillRect(0,0,W,H);
     ctx.fillStyle='#ffd76a';ctx.font='bold 42px Georgia';ctx.textAlign='center';
-    ctx.fillText('⏸ Paused',W/2,H/2);}
+    ctx.fillText('⏸ Paused',W/2,H/2);ctx.font='bold 26px Verdana';ctx.fillStyle='#fff7e6';ctx.fillText('Press P or tap Resume',W/2,H/2+48);}
   ctx.restore(); }
 
 let rafId=null;
