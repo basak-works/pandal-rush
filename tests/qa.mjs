@@ -191,6 +191,51 @@ await sleep(500);
 check('conch collects toward goal', await s.ev(`__pandalRush.collected`) >= 1,
   'collected='+await s.ev(`__pandalRush.collected`)+' score='+await s.ev(`__pandalRush.score`));
 
+
+// pass 11: touch offset, false badge, DANCE cover/keyboard, reduced-motion
+// fever, conch blast, beat ring window wider early
+await s.ev(`__pandalRush.gotoStage(0)`);
+check('beat window wider early (Shashthi .16 > Dashami .11)',
+  await s.ev(`__pandalRush.beatWindow`) === .16);
+await s.ev(`__pandalRush.gotoStage(4)`);
+check('beat window tightens late', await s.ev(`__pandalRush.beatWindow`) === .11);
+const untBefore = await s.ev(`__pandalRush.stats.untouchableNights`);
+await s.ev(`__pandalRush.gotoStage(1);__pandalRush.clearItems();
+  __pandalRush.placeItem(480,466)`); await sleep(500);
+check('no false Untouchable badge mid-night (only on stage clear)',
+  await s.ev(`__pandalRush.stats.untouchableNights`) === untBefore);
+const badgesBeforeTour = await s.ev(`__pandalRush.badges.length`);
+await s.ev(`__pandalRush.start(true);__pandalRush.begin();
+  __pandalRush.clearItems();__pandalRush.placeItem(480,466)`); await sleep(500);
+check('Judge Tour earns no real badges',
+  await s.ev(`__pandalRush.badges.length`) === badgesBeforeTour);
+await s.ev(`__pandalRush.gotoStage(3);__pandalRush.clearItems();
+  __pandalRush.placeCrowd(560,430,true);__pandalRush.placeConch()`); await sleep(150);
+check('conch collect blasts crowd/wave back',
+  await s.ev(`Math.max(0,...__pandalRush.crowdKnock())`) > 80,
+  JSON.stringify(await s.ev(`__pandalRush.crowdKnock()`)));
+await s.ev(`__pandalRush.setReducedMotion(true)`);
+check('reduced-motion toggle stops Fever pill pulse', await s.ev(
+  `document.body.classList.contains('reduced-motion') &&
+   getComputedStyle(document.querySelector('#feverPill')).animationName==='none'`));
+await s.ev(`__pandalRush.gotoStage(0)`);
+await waitDanceReady(s);
+await s.ev(`document.querySelector('#danceBtn').focus();
+  document.querySelector('#danceBtn').click()`); // native Space/Enter path
+check('DANCE button keyboard click dances + blurs back to game', await s.ev(
+  `__pandalRush.danceCD>0 && document.activeElement.id!=='danceBtn'`));
+check('offerings never spawn under DANCE button corner',
+  (await s.ev(`__pandalRush.sampleSpawns()`)).danceCorner === 0);
+await s.ev(`(()=>{const cv=document.querySelector('#game'),r=cv.getBoundingClientRect();
+  cv.dispatchEvent(new PointerEvent('pointerdown',
+    {clientX:r.left+r.width/2,clientY:r.top+r.height/2,pointerId:7,bubbles:true}));})()`);
+check('touch steering offset: feet target 54px above finger', await s.ev(
+  `Math.abs(__pandalRush.pointerTarget.y-(270-54))<2 &&
+   Math.abs(__pandalRush.pointerTarget.x-480)<2`),
+  JSON.stringify(await s.ev(`__pandalRush.pointerTarget`)));
+await s.ev(`document.querySelector('#game').dispatchEvent(
+  new PointerEvent('pointerup',{pointerId:7,bubbles:true}))`);
+
 // touch: double-tap dances, steering drag does not
 await s.ev(`__pandalRush.gotoStage(0)`);
 await waitDanceReady(s);
