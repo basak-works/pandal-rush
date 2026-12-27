@@ -191,4 +191,7 @@ body.reduced-motion #feverPill{animation:none}
     max-width:94%;z-index:31}
 }
 
-@media (orientation:portrait){.tourpill{bottom:118px !important}}
+
+
+@media (orientation:portrait) and (max-width:640px){#rotateHint.hidden+#controls{margin-top:64px}}
+
