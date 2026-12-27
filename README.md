@@ -77,7 +77,9 @@ flame alive until the farewell dawn of Dashami: *"Asche bochor abar hobe"*
 | Start / next stage | `Enter` | Buttons |
 
 - **Collect** 🪔 lamps (50 pts), 🍮 sweets (30) and 🌼 marigolds (20) to
-  reach each night's goal.
+  reach each night's goal. **Navami/Dashami wrinkle:** a fourth offering
+  joins — the rare 🐚 conch (shankha, 70 pts, ~18% of spawns) — so the
+  last two nights are not just faster, they reward hunting the conch.
 - **Dhak-beat combo:** collect exactly on the drum beat (watch the beat bar
   at the bottom) to raise your multiplier up to **×8**. Missing the rhythm
   lets the combo fade.
@@ -92,11 +94,12 @@ flame alive until the farewell dawn of Dashami: *"Asche bochor abar hobe"*
 - **⚠ Crowd-wave boss patterns:** from Ashtami, choreographed waves surge
   in — line sweeps, V formations and closing rings — with a 2-second
   warning. Dashami waves arrive every 15 seconds.
-- **Rain** falls on Ashtami/Navami nights.
+- **Rain** falls from Ashtami (heavy on Navami, light again on Dashami).
 - Win by completing all five nights; lose if your hearts run out.
 - **Off-beat collects decay your combo by 1** — rhythm is the game.
 - The beat lands when the beat bar reaches its **centre mark**; the
   drum sound, HUD and collect window all agree on that instant.
+  On-beat window: **±11% of a beat (~±62 ms)** at the 560 ms dhak tempo.
 
 ### Controls & accessibility matrix
 
@@ -105,7 +108,7 @@ flame alive until the farewell dawn of Dashami: *"Asche bochor abar hobe"*
 | Move / dance / pause / mute | `WASD`/arrows · `Space`/`Shift` · `P`/`Esc` · `M` (touch: drag, DANCE button, deliberate double-tap) |
 | Keyboard-only play | Start button is focused on load; `Enter` advances screens; buttons blur after click so `Space` always dances; focus rings visible |
 | Reduced motion | 🐢 toggle (auto-on from OS `prefers-reduced-motion`): no shake, parallax, spin, bob or twinkle; fewer particles/fireworks |
-| Colour-blind support | 🔷 Shape cues: circle/triangle/square outlines per item type, so colour is never the only signal |
+| Colour-blind support | 🔷 Shape cues drawn **on top** of the art with a dark halo: offerings circle/triangle/square/**star (conch)**, power-ups diamond/hexagon/pentagon — every type has its own shape, colour is never the only signal |
 | Screen reader | Canvas labelled; stage/pause/badge/result announced via ARIA live regions; HUD is decorative (`aria-hidden`) |
 | Audio latency | 🥁 offset slider ±200 ms (persisted) shifts the on-beat window |
 | Small screens | Responsive 16:9; portrait phones get a rotate hint; landscape hides page chrome so the game fills the screen |
@@ -202,7 +205,7 @@ node tests/qa.mjs            # auto-detects Chrome/Chromium
 CHROME=/path/to/chrome node tests/qa.mjs   # if yours is elsewhere
 ```
 
-Latest run: **50/50 checks passed** — demo autopilot, HUD visibility,
+Latest run: **55/55 checks passed** — demo autopilot, HUD visibility,
 pause/resume/mute labels + ARIA, dance cooldown, all 5 stages,
 crowd-wave hard cap, **audio actually connected to the speakers**
 (`AudioNode.connect` instrumented before page load — a broken
@@ -219,13 +222,20 @@ collected, one at the feet is), FPS ≥50 while playing (59 in latest
 run; headless FPS varies with machine load), portrait
 Start/**Judge Tour**/How-to/end-screen buttons fully on-screen
 (portrait menus are full-viewport, safe-centred, dark radial),
-landscape beat bar on-screen, and **zero console errors** on
-desktop + mobile.
+landscape beat bar on-screen, **restart fully resets** collected +
+power timers, **badge toast sits low** (never over the idol),
+**shape-cue shapes all distinct** across offerings/power-ups,
+**conch absent before Navami / present and collectable after**, and
+**zero console errors** on desktop + mobile.
 
 Plus earlier bot verification (pass 6): crowd wave appeared in
 **5/5 Ashtami autopilot runs**, and a full autopilot soak
-Shashthi → Dashami **won** (score 4185, 1 heart left). Title/gameplay/mobile/social screenshots
-are captured headlessly from the real game and visually inspected.
+Shashthi → Dashami **won** (score 4185, 1 heart left). Screenshots are
+captured headlessly from the real game and visually inspected:
+`title.png` = full title page (idol visible above the menu),
+`gameplay.png` = full page in play, `social.png` = a distinct
+canvas-only Dashami/Fever crop for link previews (not a copy of
+gameplay), `mobile.png` = portrait phone.
 
 **Automated vs manual QA (honest):** the suite proves logic, layout,
 audio-graph connection and error-freedom headlessly. It cannot hear:
@@ -237,7 +247,7 @@ feel was checked via emulated viewports, not a physical device.
 
 - Sound starts only after the first user gesture (browser autoplay
   policy) — by design; the title screen is silent until you press Start.
-- Offerings are code-drawn shaded objects (diya/sandesh/marigold),
+- Offerings are code-drawn shaded objects (diya/sandesh/marigold/conch),
   not emoji; HUD/button emoji still render in the player's OS emoji
   font and vary slightly by platform. Shape cues cover colour-blind play.
 - Best score, badges and audio offset persist in `localStorage` only —

@@ -16,10 +16,12 @@
      7. Input       keyboard / pointer / buttons, pause & accessibility
      8. Demo hook   ?demo=1 autopilot used for automated play-testing
 
-   Difficulty curve (per stage): goal 8→16, crowd 3→8, crowd speed
+   Difficulty curve (per stage): goal 8→16, crowd 3→6, crowd speed
    ×1.0→×1.65, rain from Ashtami, crowd-waves from Ashtami (first wave
    arrives early so every player meets the mechanic; repeat interval
-   26s→20s→15s). Hearts refill each new night.
+   26s→20s→15s). Hearts refill each new night. Navami/Dashami add a
+   fourth offering — the rare 70-point conch (shankha) — so the last
+   two nights play differently, not just faster.
    ===================================================================== */
 const cv=document.getElementById('game');let ctx=cv.getContext('2d');
 const W=960,H=540;                 // logical game size (CSS scales it)
@@ -35,7 +37,15 @@ const STAGES=[
 const ITEM_TYPES=[
  {kind:'light', emoji:'🪔',points:50,color:'#ffd76a',shape:'circle'},
  {kind:'sweet', emoji:'🍮',points:30,color:'#ffb3e2',shape:'triangle'},
- {kind:'flower',emoji:'🌼',points:20,color:'#ffe27a',shape:'square'}
+ {kind:'flower',emoji:'🌼',points:20,color:'#ffe27a',shape:'square'},
+ /* late-game wrinkle (Navami/Dashami only): rare, valuable conch */
+ {kind:'conch', emoji:'🐚',points:70,color:'#b6f2ff',shape:'star',fromStage:3}
+];
+/* power-up cue shapes never reuse offering shapes (circle/triangle/square/star) */
+const POWER_TYPES=[
+ {kind:'shield',emoji:'🛡',shape:'diamond'},
+ {kind:'magnet',emoji:'🧲',shape:'hexagon'},
+ {kind:'slow',  emoji:'⏳',shape:'pentagon'}
 ];
 let state='title',stageIdx=0,score=0,combo=1,comboTimer=0,hearts=3,collected=0;
 let player,items=[],crowds=[],particles=[],floaters=[],rain=[],rockets=[];
@@ -46,7 +56,7 @@ let reducedMotion=false,shapeCues=false;
 let tour=false; // Judge Tour demo: Ashtami start, separate score (never overwrites best)
 try{ reducedMotion=matchMedia('(prefers-reduced-motion: reduce)').matches; }catch(e){}
 const BEAT_MS=560;               // dhak tempo (~107 BPM)
-const BEAT_WINDOW=.11;           // on-beat if collected within ±14% of the beat centre
+const BEAT_WINDOW=.11;           // on-beat within ±11% of a beat (~±62 ms at 560 ms/beat)
 const MAX_PARTICLES=340;         // performance cap
 const MAX_CROWDS=22;             // hard cap so waves can never flood the street
 const FEVER_SECONDS=8, DANCE_COOLDOWN=3, DANCE_RADIUS=150;
@@ -106,7 +116,8 @@ function spawnAmbient(){ if(crowds.length)return;
   for(let i=0;i<6;i++){spawnCrowd();crowds[i].ambient=true;crowds[i].vx*=.45;} }
 function startGame(tourMode){ tour=!!tourMode;
   score=0;combo=1;comboTimer=0;hearts=3;stageIdx=tour?2:0;elapsed=0;
-  fever=tour?68:0;feverTime=0; // tour: 2 on-beat collects trigger Fevercollected=0;shield=magnet=slow=invuln=0;
+  fever=tour?68:0;feverTime=0; // tour: 2 on-beat collects trigger Fever
+  collected=0;shield=magnet=slow=invuln=0;
   danceCD=0;danceSpin=0;shake=0;resetStats();runBadges=[];clearField();resetPlayer();
   $('shareStatus').textContent=''; showStage(); }
 function showStage(){ setState('stage'); const s=STAGES[stageIdx];
@@ -115,6 +126,7 @@ function showStage(){ setState('stage'); const s=STAGES[stageIdx];
   $('stageFact').textContent=(tour&&stageIdx===2?'👀 JUDGE TOUR (demo — score kept separate): Fever meter is nearly full and the first crowd wave arrives in ~4 seconds. ':'')
     +s.fact+'  Goal: collect '+s.goal+' lights & offerings.'
     +(stageIdx>0?'  ❤ Hearts refilled.':'')
+    +(stageIdx>=3?'  🐚 New offering: the rare conch (70 pts) joins the street!':'')
     +(s.wave?'  ⚠ Crowd waves will surge — dance (Space) to scatter them!':'');
   $('stageBtn').textContent='Begin '+s.name+' ▶';
   $('titleScreen').classList.add('hidden');$('howScreen').classList.add('hidden');
@@ -133,7 +145,10 @@ function beginStage(){ const s=STAGES[stageIdx]; collected=0;items=[];crowds=[];
   for(let i=0;i<5;i++)spawnItem();
   $('stageScreen').classList.add('hidden'); setState('playing'); audio(); conch();
   announce(s.name+' night started.'); updateHUD(); }
-function spawnItem(){ const t=ITEM_TYPES[Math.random()<.55?0:(Math.random()<.5?1:2)];
+function pickItemType(){ /* conch only from Navami (stageIdx 3), ~18% there */
+  if(stageIdx>=3&&Math.random()<.18)return ITEM_TYPES[3];
+  return ITEM_TYPES[Math.random()<.55?0:(Math.random()<.5?1:2)]; }
+function spawnItem(){ const t=pickItemType();
   let x=0,y=0;  // street only (y 235..485): never on the idol, sky or stalls
   for(let tries=0;tries<8;tries++){ x=50+Math.random()*(W-100); y=235+Math.random()*250;
     if(!player||Math.hypot(x-player.x,y-(player.y+36))>90)break; }
@@ -161,8 +176,7 @@ function spawnWave(){ const s=STAGES[stageIdx],kind=waveCount%3; waveCount++;
       spawnCrowd(true,rx,ry,-Math.cos(a)*62,-Math.sin(a)*42,true);} }
   floater(W/2,250,'🎉 CROWD WAVE!','#ffb3e2',26); cheer(); } // banner on street, never over idol face
 function spawnPower(){ if(items.filter(i=>i.power).length>=2)return;  // never flood the street
-  const kinds=[{kind:'shield',emoji:'🛡',shape:'circle'},{kind:'magnet',emoji:'🧲',shape:'triangle'},{kind:'slow',emoji:'⏳',shape:'square'}];
-  const k=kinds[Math.floor(Math.random()*3)];
+  const k=POWER_TYPES[Math.floor(Math.random()*3)];
   items.push({x:60+Math.random()*(W-120),y:240+Math.random()*220,r:17,bob:0,power:true,ttl:12,points:0,color:'#9be7ff',...k}); } // street only y 240..460
 function burst(x,y,color,n,spread){ n=reducedMotion?Math.ceil((n||14)/3):(n||14);
   for(let i=0;i<n&&particles.length<MAX_PARTICLES;i++){const a=Math.random()*6.28,v=(40+Math.random()*150)*(spread||1);
@@ -321,7 +335,7 @@ function update(dt){ // ambient fireworks/particles run on every screen
         stats.powers++; checkBadges();
         floater(it.x,it.y-24,it.emoji+' Power!','#9be7ff'); chime(4); burst(it.x,it.y,'#9be7ff',18); }
       else{ const phase=((beatPhase-audioOffsetMs/BEAT_MS)%1+1)%1,
-          onBeat=Math.abs(phase-.5)<=BEAT_WINDOW;   // forgiving ±14% window
+          onBeat=Math.abs(phase-.5)<=BEAT_WINDOW;   // forgiving ±11% window
         stats.collected++; if(onBeat)stats.onBeat++;
         if(onBeat){combo=Math.min(8,combo+1);comboTimer=4;}
         else if(combo>1){combo--;} // off-beat: combo steps down, timer untouched
@@ -756,6 +770,20 @@ function drawItem(it,y,t){ ctx.save();ctx.translate(it.x,y);
         ell(Math.cos(a)*R*.72,-4+Math.sin(a)*R*.72,R*.42,R*.30,
           ring===2?'#ffd76a':(i%2?'#ff9d2e':'#ffb03a'));}}
     circ(0,-4,4.6,'#e06a00');
+  }else if(it.kind==='conch'){                                     /* shankha conch shell */
+    ctx.save();ctx.rotate(-.5);
+    ctx.fillStyle=gradV(0,-16,16,'#ffffff','#cfd8dc');ctx.beginPath();
+    ctx.moveTo(-4,-17);ctx.quadraticCurveTo(15,-14,16,1);
+    ctx.quadraticCurveTo(16,15,2,16);ctx.quadraticCurveTo(-13,16,-14,4);
+    ctx.quadraticCurveTo(-15,-7,-4,-17);ctx.closePath();ctx.fill();
+    ctx.strokeStyle='rgba(90,110,130,.55)';ctx.lineWidth=1.8;ctx.stroke();
+    for(let i=0;i<3;i++){ctx.beginPath();
+      ctx.arc(1,1,11-i*3.4,-.6,2.4);ctx.strokeStyle=i?'rgba(120,150,175,.5)':'#8fb6c9';ctx.stroke();}
+    ell(3,2,4.6,6.4,'#f6c9d8');ell(3,2,2.2,3.6,'#c97b9a');
+    ctx.fillStyle='#fff';ctx.beginPath();
+    ctx.moveTo(-4,-17);ctx.lineTo(-9,-23);ctx.lineTo(1,-19);ctx.closePath();ctx.fill();
+    ctx.restore();
+    circ(11,-13,2.4,'#ffe9a8');circ(-13,-9,1.8,'#b6f2ff');
   }else if(it.kind==='shield'){ ctx.fillStyle=gradV(0,-16,16,'#bfe8ff','#3a7bd5');
     ctx.beginPath();ctx.moveTo(0,-17);ctx.lineTo(14,-11);
     ctx.quadraticCurveTo(14,8,0,17);ctx.quadraticCurveTo(-14,8,-14,-11);
@@ -797,7 +825,13 @@ function shapeOutline(x,y,r,shape,color){ ctx.save();ctx.strokeStyle=color;ctx.l
   ctx.beginPath();
   if(shape==='circle')ctx.arc(x,y,r,0,7);
   else if(shape==='triangle'){ctx.moveTo(x,y-r);ctx.lineTo(x+r,y+r*.85);ctx.lineTo(x-r,y+r*.85);ctx.closePath();}
-  else ctx.rect(x-r*.85,y-r*.85,r*1.7,r*1.7);
+  else if(shape==='square')ctx.rect(x-r*.85,y-r*.85,r*1.7,r*1.7);
+  else if(shape==='diamond'){ctx.moveTo(x,y-r);ctx.lineTo(x+r*.8,y);ctx.lineTo(x,y+r);ctx.lineTo(x-r*.8,y);ctx.closePath();}
+  else if(shape==='star'){for(let i=0;i<10;i++){const a=-Math.PI/2+i*Math.PI/5,rr=i%2?r*.48:r;
+      const px=x+Math.cos(a)*rr,py=y+Math.sin(a)*rr;i?ctx.lineTo(px,py):ctx.moveTo(px,py);}ctx.closePath();}
+  else{const n=shape==='hexagon'?6:5; /* pentagon / hexagon */
+    for(let i=0;i<n;i++){const a=-Math.PI/2+i/n*Math.PI*2;
+      const px=x+Math.cos(a)*r,py=y+Math.sin(a)*r;i?ctx.lineTo(px,py):ctx.moveTo(px,py);}ctx.closePath();}
   ctx.stroke();ctx.restore(); }
 const GRAD={};
 (function buildGradients(){
@@ -1054,8 +1088,10 @@ function draw(){ ctx.setTransform(DPR,0,0,DPR,0,0); ctx.save();
   if(!keeperDrawn)drawKeeper();
   /* offerings + power-ups on top of everyone: always readable */
   for(const it of items){const y=it.y+(reducedMotion?0:Math.sin(it.bob)*5);
-    if(shapeCues)shapeOutline(it.x,y,25,it.shape,'#ffffff');
-    drawItem(it,y,t);}
+    drawItem(it,y,t);
+    /* cue on top of art+glow (dark halo, then white) so it stays readable */
+    if(shapeCues){shapeOutline(it.x,y,29,it.shape,'rgba(10,3,32,.9)');
+      shapeOutline(it.x,y,29,it.shape,'#ffffff');}}
   for(const r of rockets){circ(r.x,r.y,3.2,`hsl(${r.hue} 95% 72%)`);
     circ(r.x,r.y+7,2,`hsl(${r.hue} 95% 60%)`);}
   for(const p of particles){ctx.globalAlpha=Math.max(0,Math.min(1,p.life))*(p.smoke?.42:1);
@@ -1182,6 +1218,10 @@ window.__pandalRush={get state(){return state},get score(){return score},
   get danceCD(){return danceCD},get tour(){return tour},get waveTimer(){return waveTimer},
   get beatPhase(){return beatPhase},get audioOffsetMs(){return audioOffsetMs},
   get playerY(){return player?player.y:null},get itemCount(){return items.length},
+  get shapeCues(){return shapeCues},
+  get powerTimers(){return{shield,magnet,slow,invuln}},
+  get itemShapes(){return ITEM_TYPES.map(t=>t.kind+':'+t.shape)},
+  get powerShapes(){return POWER_TYPES.map(t=>t.kind+':'+t.shape)},
   get audioGraph(){return AC?{state:AC.state,masterOut:master?master.numberOfOutputs:0,limiterOut:limiterNode?limiterNode.numberOfOutputs:0,dest:!!(limiterNode&&AC.destination)}:null},
   get waveMembers(){return crowds.filter(c=>c.wave).length},
   start:startGame,begin:beginStage,dance:tryDance,pause:togglePause};
@@ -1202,6 +1242,11 @@ if(DEMO)Object.assign(window.__pandalRush,{
   setPlayer:(x,y)=>{player.x=x;player.y=y;player.vx=0;player.vy=0;},
   clearItems:()=>{items=[];},
   placeItem:(x,y)=>{items.push({x,y,r:16,bob:0,...ITEM_TYPES[0]});},
+  dirtyRunState:()=>{collected=7;shield=5;magnet=5;slow=5;invuln=5;},
+  sampleKinds:(stage,n=600)=>{const keep=stageIdx,counts={};stageIdx=stage;
+    for(let i=0;i<n;i++){const k=pickItemType().kind;counts[k]=(counts[k]||0)+1;}
+    stageIdx=keep;return counts;},
+  placeConch:(x,y)=>{items.push({x:x??player.x,y:y??player.y+36,r:16,bob:0,...ITEM_TYPES[3]});},
   hurtNow:()=>{invuln=0;shield=0;danceSpin=0;
     crowds.push({x:player.x,y:player.y,r:24,vx:0,vy:0,hue:0,wob:0,kx:0,ky:0});}
 });
