@@ -78,8 +78,7 @@ flame alive until the farewell dawn of Dashami: *"Asche bochor abar hobe"*
 
 - **Collect** 🪔 lamps (50 pts), 🍮 sweets (30) and 🌼 marigolds (20) to
   reach each night's goal. **Navami/Dashami wrinkle:** a fourth offering
-  joins — the rare 🐚 conch (shankha, 70 pts, ~18% of spawns) — so the
-  last two nights are not just faster, they reward hunting the conch.
+  joins — the rare 🐚 conch (shankha, 70 pts, ~18% of spawns) — collecting it **blasts nearby revellers / the crowd wave back**, so the last two nights are not just faster, they reward hunting the conch.
 - **Dhak-beat combo:** collect exactly on the drum beat (watch the beat bar
   at the bottom) to raise your multiplier up to **×8**. Missing the rhythm
   lets the combo fade.
@@ -99,7 +98,7 @@ flame alive until the farewell dawn of Dashami: *"Asche bochor abar hobe"*
 - **Off-beat collects decay your combo by 1** — rhythm is the game.
 - The beat lands when the beat bar reaches its **centre mark**; the
   drum sound, HUD and collect window all agree on that instant.
-  On-beat window: **±11% of a beat (~±62 ms)** at the 560 ms dhak tempo.
+  On-beat window: **wider early — ±16% Shashthi → ±14% → ±12% → ±16%→±11% Navami/Dashami (~±90→±62 ms)** at the 560 ms dhak tempo; a ring contracts onto the keeper's feet and turns gold **ON BEAT** inside the window.
 
 ### Controls & accessibility matrix
 
@@ -205,7 +204,7 @@ node tests/qa.mjs            # auto-detects Chrome/Chromium
 CHROME=/path/to/chrome node tests/qa.mjs   # if yours is elsewhere
 ```
 
-Latest run: **55/55 checks passed** — demo autopilot, HUD visibility,
+Latest run: **64/64 checks passed** — demo autopilot, HUD visibility,
 pause/resume/mute labels + ARIA, dance cooldown, all 5 stages,
 crowd-wave hard cap, **audio actually connected to the speakers**
 (`AudioNode.connect` instrumented before page load — a broken
@@ -225,7 +224,7 @@ Start/**Judge Tour**/How-to/end-screen buttons fully on-screen
 landscape beat bar on-screen, **restart fully resets** collected +
 power timers, **badge toast sits low** (never over the idol),
 **shape-cue shapes all distinct** across offerings/power-ups,
-**conch absent before Navami / present and collectable after**, and
+**conch absent before Navami / present, collectable and blasting the wave back after**, **touch steering offset** (feet land above the finger), **no false Untouchable/Tour badges**, **DANCE keyboard click + no spawns under the button**, **reduced-motion toggle stops Fever pulse**, **beat window wider early (.16→.11)**, and
 **zero console errors** on desktop + mobile.
 
 Plus earlier bot verification (pass 6): crowd wave appeared in
