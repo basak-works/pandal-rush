@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Pandal Rush — Durga Puja Night</title>
+<meta name="description" content="A festival browser game: guide the dhunuchi keeper through Kolkata's Durga Puja pandal streets, collect light on the dhak beat, and survive the Dashami crowd wave.">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<h1>🪔 PANDAL RUSH 🪔</h1>
+<div class="sub">Durga Puja Night — keep the dhunuchi flame alive from Shashthi to Dashami</div>
+<div id="wrap">
+  <canvas id="game" width="960" height="540" aria-label="Pandal Rush game canvas"></canvas>
+  <div id="hud">
+    <div class="pill" id="score">Score 0</div>
+    <div class="pill" id="stage">Shashthi</div>
+    <div class="pill" id="hearts">❤❤❤</div>
+    <div class="pill" id="combo">Combo ×1</div>
+    <div class="pill" id="goal">Light 0/8</div>
+    <div id="beatbar"><div id="beatfill"></div></div>
+  </div>
+  <div class="screen" id="titleScreen">
+    <h2>🪔 Pandal Rush</h2>
+    <p>Kolkata glows on Puja night. You are the <b>dhunuchi keeper</b>: gather sacred light, sweets and marigolds across five nights of Durga Puja — but dodge the crowd surges, and collect <b>on the dhak beat</b> to build your combo!</p>
+    <button class="btn" id="startBtn">▶ Start Shashthi Night</button>
+    <div class="keys">⌨ WASD / Arrow keys &nbsp;·&nbsp; 📱 Drag to move &nbsp;·&nbsp; P pause &nbsp;·&nbsp; M mute</div>
+  </div>
+  <div class="screen hidden" id="stageScreen">
+    <h2 id="stageTitle">Shashthi</h2><p id="stageFact"></p>
+    <button class="btn" id="stageBtn">Begin</button>
+  </div>
+  <div class="screen hidden" id="endScreen">
+    <h2 id="endTitle">Dashami Dawn!</h2><p id="endText"></p>
+    <button class="btn" id="againBtn">↻ Play Again</button>
+  </div>
+</div>
+<div id="controls">
+  <button class="cbtn" id="pauseBtn">⏸ Pause (P)</button>
+  <button class="cbtn" id="muteBtn">🔊 Sound (M)</button>
+  <button class="cbtn" id="restartBtn">↻ Restart</button>
+</div>
+<footer>Original browser game · No downloads · Keyboard + touch · Sound synthesized live with WebAudio</footer>
+<script src="game.js"></script>
+</body>
+</html>
