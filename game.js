@@ -21,8 +21,8 @@
    arrives early so every player meets the mechanic; repeat interval
    26s→20s→15s). Hearts refill each new night. Navami/Dashami add a
    fourth offering — the rare 70-point conch (shankha) — so the last
-   two nights play differently, not just faster. Judge Tour previews
-   one guaranteed conch on Ashtami so judges see the mechanic.
+   two nights play differently, not just faster. Judge Tour guarantees
+   one conch on Ashtami (extras may also spawn) so judges see it.
    ===================================================================== */
 const cv=document.getElementById('game');let ctx=cv.getContext('2d');
 const W=960,H=540;                 // logical game size (CSS scales it)
@@ -56,7 +56,7 @@ let fever=0,feverTime=0,danceCD=0,danceSpin=0,waveTimer=0,waveWarn=0,waveCount=0
 let reducedMotion=false,shapeCues=false;
 let tour=false; // Judge Tour demo: Ashtami start, separate score (never overwrites best)
 let tourChecks={conch:false,fever:false,dance:false};
-const TOUR_STEPS=['1/3 Collect the 🐚 preview conch','2/3 Collect on the beat to trigger 🔥 Fever','3/3 Press Space / DANCE to scatter the crowd wave','✓ Tour checks complete — finish Ashtami!'];
+const TOUR_STEPS=['1/3 Collect the 🐚 guaranteed conch','2/3 Collect on the beat to trigger 🔥 Fever','3/3 Dance into the crowd wave to scatter it (Space / DANCE)','✓ Tour checks complete — finish Ashtami!'];
 function tourStepText(){ if(!tour)return '';
   if(!tourChecks.conch)return TOUR_STEPS[0];
   if(!tourChecks.fever)return TOUR_STEPS[1];
@@ -119,20 +119,24 @@ function setState(next){ state=next; document.body.dataset.state=next;
   $('pauseBtn').textContent=paused?'▶ Resume (P)':'⏸ Pause (P)';
   $('pauseBtn').setAttribute('aria-pressed',paused); }
 function announce(msg){ $('announcer').textContent=msg; }
-/* Held-Space guard: a Space press that began during play must never
-   activate Begin/Play Again. Focus waits 650ms AND until Space has
-   been fully released; keyboard clicks (detail 0) on the guarded
-   button are also swallowed while that original press is still held.
-   A fresh press after release works normally. */
-let focusTimer=null,spaceHeld=false,guardedButton=null;
+/* Held-activation guard: a Space OR Enter press that began during
+   play must never activate Begin/Play Again. Focus waits 650ms AND
+   until both keys have been fully released; keyboard clicks
+   (detail 0) on the guarded button are also swallowed while that
+   original press is still held. Key repeats are preventDefault-ed
+   in the keydown handler, so a held Enter cannot natively re-click
+   a newly focused button either. A fresh press after release works
+   normally. */
+let focusTimer=null,spaceHeld=false,enterHeld=false,guardedButton=null;
+function activationHeld(){ return spaceHeld||enterHeld; }
 function focusSoon(id,expectedState){ clearTimeout(focusTimer);
-  guardedButton=spaceHeld?id:null;
+  guardedButton=activationHeld()?id:null;
   const tryFocus=()=>{ if(state!==expectedState)return;
-    if(spaceHeld){ focusTimer=setTimeout(tryFocus,100); return; }
+    if(activationHeld()){ focusTimer=setTimeout(tryFocus,100); return; }
     guardedButton=null;
     try{$(id).focus({preventScroll:true});}catch(e){} };
   focusTimer=setTimeout(tryFocus,650); }
-function spaceGuardBlocks(id,event){ return guardedButton===id&&spaceHeld&&(!event||event.detail===0); }
+function activationGuardBlocks(id,event){ return guardedButton===id&&activationHeld()&&(!event||event.detail===0); }
 function clearField(){ items=[];crowds=[];floaters=[];rain=[];pointer=null;keys={}; }
 /* gentle revellers wandering behind menu screens — first-impression life */
 function spawnAmbient(){ if(crowds.length)return;
@@ -146,11 +150,11 @@ function startGame(tourMode){ tour=!!tourMode;
 function showStage(){ setState('stage'); const s=STAGES[stageIdx];
   clearField(); spawnAmbient();
   $('stageTitle').textContent='🌙 '+s.name+' Night';
-  $('stageFact').textContent=(tour&&stageIdx===2?'👀 JUDGE TOUR (demo — score kept separate, no badges): Step 1 collect the 🐚 preview conch, Step 2 collect on the beat to trigger 🔥 Fever, Step 3 press Space/DANCE when the crowd wave arrives (~4 seconds). ':'')
+  $('stageFact').textContent=(tour&&stageIdx===2?'👀 JUDGE TOUR (demo — score kept separate, no badges): Step 1 collect the 🐚 guaranteed conch, Step 2 collect on the beat to trigger 🔥 Fever, Step 3 dance into the crowd wave when it arrives (~4 seconds) — the dance must actually hit wave revellers. ':'')
     +s.fact+'  Goal: collect '+s.goal+' lights & offerings.'
     +(stageIdx>0?'  ❤ Hearts refilled.':'')
-    +(stageIdx>=3?'  🐚 New offering: the rare conch (70 pts) — collecting it BLASTS the crowd wave back!':'')
-    +(s.wave?'  ⚠ Crowd waves will surge — dance (Space) to scatter them!':'');
+    +(stageIdx===3?'  🐚 New offering: the rare conch (70 pts) — collecting it BLASTS the crowd wave back!':'')
+    +(s.wave?'  ⚠ Crowd waves will surge — dance (DANCE or Space) to scatter them!':'');
   $('stageBtn').textContent='Begin '+s.name+' ▶';
   $('titleScreen').classList.add('hidden');$('howScreen').classList.add('hidden');
   $('endScreen').classList.add('hidden');$('stageScreen').classList.remove('hidden');
@@ -165,13 +169,13 @@ function beginStage(){ const s=STAGES[stageIdx]; collected=0;items=[];crowds=[];
   waveTimer=s.wave?[0,0,4,4,3][stageIdx]:0; waveWarn=0; waveCount=0; // first wave early: stages can end in ~15s
   for(let i=0;i<s.crowd;i++)spawnCrowd();
   for(let i=0;i<s.rain;i++)rain.push({x:Math.random()*W,y:Math.random()*H,v:340+Math.random()*220});
-  if(tour&&stageIdx===2)spawnItem('conch'); // guaranteed Judge Tour preview
+  if(tour&&stageIdx===2)spawnItem('conch'); // Judge Tour guarantees one conch (extras may spawn)
   for(let i=items.length;i<5;i++)spawnItem();
   $('stageScreen').classList.add('hidden'); setState('playing'); audio(); conch();
   announce(s.name+' night started.'); updateHUD(); }
 function pickItemType(){ /* conch from Navami (stageIdx 3), ~18% there;
-     Judge Tour also previews it on Ashtami */
-  if((stageIdx>=3||tour)&&Math.random()<.18)return ITEM_TYPES[3];
+     Judge Tour also spawns it on Ashtami */
+  if((stageIdx>=3||tour)&&Math.random()<.18)return ITEM_TYPES[3]; // tour extras beyond the guaranteed one
   return ITEM_TYPES[Math.random()<.55?0:(Math.random()<.5?1:2)]; }
 function spawnItem(forceKind){ const t=forceKind
     ?ITEM_TYPES.find(i=>i.kind===forceKind):pickItemType();
@@ -286,10 +290,10 @@ async function shareScore(){ const text='🪔 I scored '+score+' in Pandal Rush 
 function tryDance(){ if(state!=='playing'||danceCD>0||!player)return;
   danceCD=DANCE_COOLDOWN; danceSpin=.5; invuln=Math.max(invuln,.65); whoosh(); kansar();
   burst(player.x,player.y,'#ffd76a',26,1.5); burst(player.x,player.y,'#ff5e8a',16,1.1);
-  let hit=0;
+  let hit=0,waveHit=0;
   for(const c of crowds){ const dx=c.x-player.x,dy=c.y-player.y,d=Math.hypot(dx,dy);
-    if(d<DANCE_RADIUS){ c.kx=dx/(d||1)*430; c.ky=dy/(d||1)*300-60; hit++; } }
-  if(tour)tourChecks.dance=true;
+    if(d<DANCE_RADIUS){ c.kx=dx/(d||1)*430; c.ky=dy/(d||1)*300-60; hit++; if(c.wave)waveHit++; } }
+  if(tour&&waveHit>0)tourChecks.dance=true; // step 3 needs a real wave hit — dancing at empty street never completes it
   stats.danceHits+=hit; if(hit){ checkBadges(); const pts=25*hit*(feverTime>0?2:1); score+=pts;
     floater(player.x,player.y-52,'💃 Dance! +'+pts,'#ffb3e2',20); chime(5); }
   else floater(player.x,player.y-52,'💃','#ffb3e2',20);
@@ -1165,7 +1169,7 @@ function loop(ts){ const dt=Math.min(.05,(ts-lastTime)/1000||0); lastTime=ts;
   update(dt); draw(); rafId=requestAnimationFrame(loop); }
 rafId=requestAnimationFrame(loop);
 document.addEventListener('visibilitychange',()=>{
-  if(document.hidden&&state==='playing'){setState('paused');keys={};pointer=null;spaceHeld=false;
+  if(document.hidden&&state==='playing'){setState('paused');keys={};pointer=null;spaceHeld=false;enterHeld=false;
     announce('Paused — tab hidden.');updateHUD();} });
 
 /* ---------- input ---------- */
@@ -1176,6 +1180,8 @@ function focusIsControl(e){ const t=e.target;
   return t&&(t.tagName==='BUTTON'||t.tagName==='INPUT'||t.tagName==='SELECT'); }
 addEventListener('keydown',e=>{
   if(e.code==='Space')spaceHeld=true;
+  if(e.code==='Enter')enterHeld=true;
+  if((e.code==='Space'||e.code==='Enter')&&e.repeat){e.preventDefault();return;} // held key never re-activates a button/screen
   if(focusIsControl(e)&&(e.code==='Space'||e.code==='Enter'))return;
   keys[e.code]=true;
   if(['ArrowUp','ArrowDown','ArrowLeft','ArrowRight','Space'].includes(e.code))e.preventDefault();
@@ -1189,8 +1195,8 @@ addEventListener('keydown',e=>{
   if(e.code==='Enter'){ e.preventDefault();
     if(state==='title')startGame();
     else if(state==='stage')beginStage(); else if(state==='end')startGame(); }});
-addEventListener('keyup',e=>{keys[e.code]=false;if(e.code==='Space')spaceHeld=false;});
-addEventListener('blur',()=>{keys={};pointer=null;spaceHeld=false;});
+addEventListener('keyup',e=>{keys[e.code]=false;if(e.code==='Space')spaceHeld=false;if(e.code==='Enter')enterHeld=false;});
+addEventListener('blur',()=>{keys={};pointer=null;spaceHeld=false;enterHeld=false;});
 function toGame(e){const r=cv.getBoundingClientRect();
   return{x:(e.clientX-r.left)*W/r.width,y:(e.clientY-r.top)*H/r.height};}
 let lastTap=0,lastTapPos=null,downPos=null;
@@ -1216,7 +1222,7 @@ function toggleMute(){ muted=!muted;
 function syncToggles(){ document.body.classList.toggle('reduced-motion',reducedMotion);
   $('motionBtn').setAttribute('aria-pressed',reducedMotion);
   $('cbBtn').setAttribute('aria-pressed',shapeCues); }
-function bind(id,fn){ $(id).onclick=e=>{if(spaceGuardBlocks(id,e))return;fn();e.currentTarget.blur();}; }
+function bind(id,fn){ $(id).onclick=e=>{if(activationGuardBlocks(id,e))return;fn();e.currentTarget.blur();}; }
 bind('startBtn',()=>{audio();startGame();});
 bind('tourBtn',()=>{audio();startGame(true);});
 bind('howBtn',()=>{$('titleScreen').classList.add('hidden');
@@ -1269,7 +1275,7 @@ window.__pandalRush={get state(){return state},get score(){return score},
   get fever(){return feverTime>0?'FEVER':Math.round(fever)},
   get crowds(){return crowds.length},get items(){return items.length},
   get stats(){return {...stats}},get badges(){return [...unlocked]},
-  get danceCD(){return danceCD},get tour(){return tour},get tourStep(){return tourStepText()},get tourChecks(){return {...tourChecks}},get spaceHeld(){return spaceHeld},get keeperGroundY(){return player?player.y+36:null},get pickupY(){return player?player.y+36:null},get waveTimer(){return waveTimer},
+  get danceCD(){return danceCD},get tour(){return tour},get tourStep(){return tourStepText()},get tourChecks(){return {...tourChecks}},get spaceHeld(){return spaceHeld},get enterHeld(){return enterHeld},get keeperGroundY(){return player?player.y+36:null},get pickupY(){return player?player.y+36:null},get waveTimer(){return waveTimer},
   get beatPhase(){return beatPhase},get beatWindow(){return beatWindow()},get audioOffsetMs(){return audioOffsetMs},
   get pointerTarget(){return pointer?{x:pointer.x,y:pointer.y-54}:null},
   get playerY(){return player?player.y:null},get itemCount(){return items.length},
@@ -1297,6 +1303,7 @@ if(DEMO)Object.assign(window.__pandalRush,{
       powerMin:Math.min(...py),powerMax:Math.max(...py)};},
   setPlayer:(x,y)=>{player.x=x;player.y=y;player.vx=0;player.vy=0;},
   clearItems:()=>{items=[];},
+  clearCrowds:()=>{crowds=[];},
   placeItem:(x,y)=>{items.push({x,y,r:16,bob:0,...ITEM_TYPES[0]});},
   dirtyRunState:()=>{collected=7;shield=5;magnet=5;slow=5;invuln=5;},
   sampleKinds:(stage,n=600)=>{const keep=stageIdx,counts={};stageIdx=stage;

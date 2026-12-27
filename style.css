@@ -176,3 +176,16 @@ body.reduced-motion #feverPill{animation:none}
   #danceBtn{width:48px;height:48px;right:6px;bottom:18px;font-size:9px;line-height:1.15}
   #toast{bottom:20px;max-width:calc(100% - 118px)}
 }
+
+/* Pass 14 portrait: badge toast + Judge Tour pill sit BELOW the game
+   frame (fixed to the viewport bottom, over the controls area) so
+   they never cover the keeper/street centre or clip the canvas
+   "Crowd wave incoming!" warning. Fixed positioning escapes the
+   wrap's overflow:hidden (no transformed ancestor). */
+@media (orientation:portrait) and (max-width:640px){
+  #tourStep{position:fixed;top:auto;bottom:60px;left:50%;
+    transform:translateX(-50%);max-width:94%;z-index:30;
+    white-space:normal;text-align:center}
+  #toast{position:fixed;bottom:10px;left:50%;transform:translateX(-50%);
+    max-width:94%;z-index:31}
+}
