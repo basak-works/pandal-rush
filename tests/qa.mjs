@@ -236,6 +236,24 @@ check('touch steering offset: feet target 54px above finger', await s.ev(
 await s.ev(`document.querySelector('#game').dispatchEvent(
   new PointerEvent('pointerup',{pointerId:7,bubbles:true}))`);
 
+// pass 12: delayed end-screen focus + autopilot touch-offset correction
+await s.ev(`__pandalRush.gotoStage(4);__pandalRush.collectGoal()`);
+for(let i=0;i<20&&await s.ev(`__pandalRush.state`)!=='end';i++)await sleep(100);
+check('end screen does not focus Play Again immediately (Space cannot skip it)',
+  await s.ev(`__pandalRush.state==='end'&&document.activeElement.id!=='againBtn'`));
+await sleep(800);
+check('Play Again receives focus after the delay',
+  await s.ev(`document.activeElement.id`)==='againBtn');
+await s.ev(`__pandalRush.gotoStage(0);__pandalRush.clearItems();
+  __pandalRush.setPlayer(480,300);__pandalRush.placeItem(480,400);
+  window.__pandalRushAutopilot=true`);
+await sleep(260);
+check('autopilot pointer best.y+18 puts feet target on offering',
+  await s.ev(`Math.abs(__pandalRush.pointerTarget.x-480)<2&&
+    Math.abs(__pandalRush.pointerTarget.y-(400-36))<2`),
+  JSON.stringify(await s.ev(`__pandalRush.pointerTarget`)));
+await s.ev(`window.__pandalRushAutopilot=false`);
+
 // touch: double-tap dances, steering drag does not
 await s.ev(`__pandalRush.gotoStage(0)`);
 await waitDanceReady(s);
@@ -280,6 +298,9 @@ await s.ev(`document.querySelector('#stageBtn').click()`); await sleep(300);
 check('Judge Tour playing, Fever nearly full, wave early', await s.ev(
   `__pandalRush.state==='playing' && __pandalRush.fever>=60 && __pandalRush.waveTimer<=5`),
   'fever='+await s.ev(`__pandalRush.fever`)+' waveIn='+await s.ev(`__pandalRush.waveTimer`));
+check('Judge Tour starts with a guaranteed preview conch', await s.ev(
+  `__pandalRush.itemKinds.includes('conch')`),
+  await s.ev(`__pandalRush.itemKinds.join(',')`));
 await s.ev(`document.querySelector('#restartBtn').click()`); await sleep(300);
 check('Restart exits tour → Shashthi normal run', await s.ev(
   `__pandalRush.tour===false && __pandalRush.stage==='Shashthi'`));
@@ -317,6 +338,20 @@ check('portrait How-to back button reachable on-screen', await s.ev(
     return b.bottom<=innerHeight+2&&b.top>=-2})()`));
 s.close(); await sleep(600);
 s = await launch(base + '?demo=1', 360, 640); await sleep(1200);
+check('portrait DANCE button compact + inside game wrap', await s.ev(
+  `(()=>{const d=document.querySelector('#danceBtn').getBoundingClientRect(),
+    w=document.querySelector('#wrap').getBoundingClientRect();
+    return __pandalRush.state==='playing'&&d.width<=52&&d.height<=52&&
+      d.left>=w.left&&d.right<=w.right&&d.top>=w.top&&d.bottom<=w.bottom})()`),
+  await s.ev(`(()=>{const d=document.querySelector('#danceBtn').getBoundingClientRect();
+    return Math.round(d.width)+'x'+Math.round(d.height)})()`));
+check('portrait HUD pills + meters/beat/DANCE do not overlap', await s.ev(
+  `(()=>{const ids=['#score','#stage','#hearts','#combo','#goal','#meters','#beatbar','#danceBtn'];
+    const rs=ids.map(id=>document.querySelector(id).getBoundingClientRect());
+    const overlap=(a,b)=>a.left<b.right&&a.right>b.left&&a.top<b.bottom&&a.bottom>b.top;
+    for(let i=0;i<rs.length;i++)for(let j=i+1;j<rs.length;j++)
+      if(overlap(rs[i],rs[j]))return false;
+    return true})()`));
 await s.ev(`window.__pandalRushAutopilot=false;__pandalRush.gotoStage(4);__pandalRush.collectGoal()`);
 await sleep(700);
 check('portrait end screen title + buttons on-screen', await s.ev(
