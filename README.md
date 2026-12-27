@@ -14,7 +14,8 @@ A complete, original, playable **festival browser game** built for the
 > **Culture:** five real nights of Kolkata's Durga Puja (Shashthi → Dashami),
 > dhunuchi keeper, code-drawn Durga idol, crowd-wave boss surges.
 > **Test it in 60s:** press **👀 Judge Tour: Ashtami** on the title screen —
-> Fever nearly full, first crowd wave in ~4 seconds. Or run `node tests/qa.mjs`.
+> Fever nearly full, a preview conch waiting, first crowd wave in ~4 seconds.
+> Or run `node tests/qa.mjs`.
 
 ## 🎯 The pitch (30 seconds)
 
@@ -37,8 +38,9 @@ chimes — is synthesized live with WebAudio. **Zero external assets.**
 ## 👀 Judge's 60-second tour
 
 1. **Title** — press **👀 Judge Tour: Ashtami** (demo shortcut, score kept
-   separate from best): you land on Ashtami with the Fever meter at 68/100
-   and the first crowd wave ~4 s in. Normal Start begins at Shashthi.
+   separate from best): you land on Ashtami with the Fever meter at 68/100,
+   a guaranteed preview 🐚 conch on the street, and the first crowd wave
+   ~4 s in. Normal Start begins at Shashthi.
 2. **Shashthi** — collect a lamp exactly as the beat bar hits its
    centre mark: combo rises, chime pitch climbs.
 3. Press **`Space`** near a reveller — dhunuchi dance knockback.
@@ -78,7 +80,7 @@ flame alive until the farewell dawn of Dashami: *"Asche bochor abar hobe"*
 
 - **Collect** 🪔 lamps (50 pts), 🍮 sweets (30) and 🌼 marigolds (20) to
   reach each night's goal. **Navami/Dashami wrinkle:** a fourth offering
-  joins — the rare 🐚 conch (shankha, 70 pts, ~18% of spawns) — collecting it **blasts nearby revellers / the crowd wave back**, so the last two nights are not just faster, they reward hunting the conch.
+  joins — the rare 🐚 conch (shankha, 70 pts, ~18% of spawns; Judge Tour previews one on Ashtami) — collecting it **blasts nearby revellers / the crowd wave back**, so the last two nights are not just faster, they reward hunting the conch.
 - **Dhak-beat combo:** collect exactly on the drum beat (watch the beat bar
   at the bottom) to raise your multiplier up to **×8**. Missing the rhythm
   lets the combo fade.
@@ -98,19 +100,19 @@ flame alive until the farewell dawn of Dashami: *"Asche bochor abar hobe"*
 - **Off-beat collects decay your combo by 1** — rhythm is the game.
 - The beat lands when the beat bar reaches its **centre mark**; the
   drum sound, HUD and collect window all agree on that instant.
-  On-beat window: **wider early — ±16% Shashthi → ±14% → ±12% → ±16%→±11% Navami/Dashami (~±90→±62 ms)** at the 560 ms dhak tempo; a ring contracts onto the keeper's feet and turns gold **ON BEAT** inside the window.
+  On-beat window: **wider early — ±16% Shashthi → ±14% Saptami → ±12% Ashtami → ±11% Navami/Dashami (~±90→±62 ms)** at the 560 ms dhak tempo; a ring contracts onto the keeper's feet and turns gold **ON BEAT** inside the window.
 
 ### Controls & accessibility matrix
 
 | Need | How |
 |---|---|
 | Move / dance / pause / mute | `WASD`/arrows · `Space`/`Shift` · `P`/`Esc` · `M` (touch: drag, DANCE button, deliberate double-tap) |
-| Keyboard-only play | Start button is focused on load; `Enter` advances screens; buttons blur after click so `Space` always dances; focus rings visible |
+| Keyboard-only play | Start button is focused on load; `Enter` advances screens; stage/end buttons focus after a 650 ms delay so a held `Space` cannot skip them; buttons blur after click so `Space` always dances; focus rings visible |
 | Reduced motion | 🐢 toggle (auto-on from OS `prefers-reduced-motion`): no shake, parallax, spin, bob or twinkle; fewer particles/fireworks |
 | Colour-blind support | 🔷 Shape cues drawn **on top** of the art with a dark halo: offerings circle/triangle/square/**star (conch)**, power-ups diamond/hexagon/pentagon — every type has its own shape, colour is never the only signal |
 | Screen reader | Canvas labelled; stage/pause/badge/result announced via ARIA live regions; HUD is decorative (`aria-hidden`) |
 | Audio latency | 🥁 offset slider ±200 ms (persisted) shifts the on-beat window |
-| Small screens | Responsive 16:9; portrait phones get a rotate hint; landscape hides page chrome so the game fills the screen |
+| Small screens | Responsive 16:9; portrait phones get a rotate hint plus compact non-overlapping HUD pills/meters/beat bar and a 48 px DANCE button; landscape hides page chrome so the game fills the screen |
 
 ### Difficulty curve
 
@@ -140,7 +142,7 @@ beat or your cooldowns. Hitboxes are forgiving: grazes don't hurt.
 | 🎆 Visual wow | Detailed 2.5D characters (faces/hair/kurta-sari/animated limbs), keeper in red-and-gold with yellow marker + rim light against a cooler-coloured crowd, offerings always drawn on top, ten-armed idol (curved fan arms) + lion in pillared pandal, perspective carpet street, stalls, lamp posts, parallax, fireworks, pre-rendered static scene for 50+ FPS |
 | 🔊 Synthesized sound | Dhak drum, kansar bell, conch shell, pentatonic chimes, crowd cheer — WebAudio, no audio files |
 | ♿ Accessibility | Reduced-motion toggle (respects OS; kills shake/parallax/spin/bob/twinkle, cuts particles), colour-blind shape cues, focus rings + focus management, ARIA live announcements, zoom allowed |
-| 📱 Mobile | Drag movement, big DANCE button, double-tap dance, responsive 16:9 |
+| 📱 Mobile | Drag movement with feet-above-finger offset, compact portrait DANCE button, double-tap dance, responsive 16:9 |
 | 📖 Tutorial | Quick-start chips on title + How-to-Play overlay with 6 mechanic cards |
 | 🏅 Achievements | 8 persisted badges (First Light → Puja Complete) with unlock toasts |
 | 📣 Share score | Native share sheet / clipboard fallback on the end screen |
@@ -204,7 +206,7 @@ node tests/qa.mjs            # auto-detects Chrome/Chromium
 CHROME=/path/to/chrome node tests/qa.mjs   # if yours is elsewhere
 ```
 
-Latest run: **64/64 checks passed** — demo autopilot, HUD visibility,
+Latest run: **70/70 checks passed** — demo autopilot, HUD visibility,
 pause/resume/mute labels + ARIA, dance cooldown, all 5 stages,
 crowd-wave hard cap, **audio actually connected to the speakers**
 (`AudioNode.connect` instrumented before page load — a broken
@@ -224,7 +226,7 @@ Start/**Judge Tour**/How-to/end-screen buttons fully on-screen
 landscape beat bar on-screen, **restart fully resets** collected +
 power timers, **badge toast sits low** (never over the idol),
 **shape-cue shapes all distinct** across offerings/power-ups,
-**conch absent before Navami / present, collectable and blasting the wave back after**, **touch steering offset** (feet land above the finger), **no false Untouchable/Tour badges**, **DANCE keyboard click + no spawns under the button**, **reduced-motion toggle stops Fever pulse**, **beat window wider early (.16→.11)**, and
+**conch absent in normal play before Navami / present, collectable and blasting the wave back after**, **Judge Tour guaranteed preview conch**, **touch steering offset** (feet land above the finger), **autopilot `best.y+18` feet targeting**, **delayed stage/end focus** (held Space cannot skip screens), **no false Untouchable/Tour badges**, **DANCE keyboard click + no spawns under the button**, **portrait 48 px DANCE + non-overlapping HUD**, **reduced-motion toggle stops Fever pulse**, **beat window wider early (.16→.11)**, and
 **zero console errors** on desktop + mobile.
 
 Plus earlier bot verification (pass 6): crowd wave appeared in
@@ -234,7 +236,7 @@ captured headlessly from the real game and visually inspected:
 `title.png` = full title page (idol visible above the menu),
 `gameplay.png` = full page in play, `social.png` = a distinct
 canvas-only Dashami/Fever crop for link previews (not a copy of
-gameplay), `mobile.png` = portrait phone.
+gameplay), `mobile.png` = portrait phone gameplay with compact HUD/DANCE.
 
 **Automated vs manual QA (honest):** the suite proves logic, layout,
 audio-graph connection and error-freedom headlessly. It cannot hear:

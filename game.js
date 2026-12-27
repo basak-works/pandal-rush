@@ -21,7 +21,8 @@
    arrives early so every player meets the mechanic; repeat interval
    26s→20s→15s). Hearts refill each new night. Navami/Dashami add a
    fourth offering — the rare 70-point conch (shankha) — so the last
-   two nights play differently, not just faster.
+   two nights play differently, not just faster. Judge Tour previews
+   one guaranteed conch on Ashtami so judges see the mechanic.
    ===================================================================== */
 const cv=document.getElementById('game');let ctx=cv.getContext('2d');
 const W=960,H=540;                 // logical game size (CSS scales it)
@@ -111,6 +112,14 @@ function setState(next){ state=next; document.body.dataset.state=next;
   $('pauseBtn').textContent=paused?'▶ Resume (P)':'⏸ Pause (P)';
   $('pauseBtn').setAttribute('aria-pressed',paused); }
 function announce(msg){ $('announcer').textContent=msg; }
+/* Delayed screen focus: if the player is holding/tapping Space when a
+   stage/end screen appears, immediate focus could turn that same press
+   into an accidental Begin/Play Again activation and skip the screen.
+   Wait 650ms, and only focus if that screen is still current. */
+let focusTimer=null;
+function focusSoon(id,expectedState){ clearTimeout(focusTimer);
+  focusTimer=setTimeout(()=>{ if(state===expectedState){
+    try{$(id).focus({preventScroll:true});}catch(e){} } },650); }
 function clearField(){ items=[];crowds=[];floaters=[];rain=[];pointer=null;keys={}; }
 /* gentle revellers wandering behind menu screens — first-impression life */
 function spawnAmbient(){ if(crowds.length)return;
@@ -124,7 +133,7 @@ function startGame(tourMode){ tour=!!tourMode;
 function showStage(){ setState('stage'); const s=STAGES[stageIdx];
   clearField(); spawnAmbient();
   $('stageTitle').textContent='🌙 '+s.name+' Night';
-  $('stageFact').textContent=(tour&&stageIdx===2?'👀 JUDGE TOUR (demo — score kept separate): Fever meter is nearly full and the first crowd wave arrives in ~4 seconds. ':'')
+  $('stageFact').textContent=(tour&&stageIdx===2?'👀 JUDGE TOUR (demo — score kept separate): Fever meter is nearly full, a 🐚 conch is waiting to preview its crowd-blast, and the first crowd wave arrives in ~4 seconds. ':'')
     +s.fact+'  Goal: collect '+s.goal+' lights & offerings.'
     +(stageIdx>0?'  ❤ Hearts refilled.':'')
     +(stageIdx>=3?'  🐚 New offering: the rare conch (70 pts) — collecting it BLASTS the crowd wave back!':'')
@@ -134,7 +143,7 @@ function showStage(){ setState('stage'); const s=STAGES[stageIdx];
   $('endScreen').classList.add('hidden');$('stageScreen').classList.remove('hidden');
   announce(s.name+' night. Goal: collect '+s.goal+' offerings.');
   fireworks(3); updateHUD();
-  try{$('stageBtn').focus({preventScroll:true});}catch(e){} }
+  focusSoon('stageBtn','stage'); }
 function beginStage(){ const s=STAGES[stageIdx]; collected=0;items=[];crowds=[];particles=[];floaters=[];rain=[];
   resetPlayer(); shield=magnet=slow=invuln=0; danceCD=0;danceSpin=0; spawnTimer=0; powerTimer=9;
   stats.heartsLostStage=0;
@@ -143,16 +152,19 @@ function beginStage(){ const s=STAGES[stageIdx]; collected=0;items=[];crowds=[];
   waveTimer=s.wave?[0,0,4,4,3][stageIdx]:0; waveWarn=0; waveCount=0; // first wave early: stages can end in ~15s
   for(let i=0;i<s.crowd;i++)spawnCrowd();
   for(let i=0;i<s.rain;i++)rain.push({x:Math.random()*W,y:Math.random()*H,v:340+Math.random()*220});
-  for(let i=0;i<5;i++)spawnItem();
+  if(tour&&stageIdx===2)spawnItem('conch'); // guaranteed Judge Tour preview
+  for(let i=items.length;i<5;i++)spawnItem();
   $('stageScreen').classList.add('hidden'); setState('playing'); audio(); conch();
   announce(s.name+' night started.'); updateHUD(); }
-function pickItemType(){ /* conch only from Navami (stageIdx 3), ~18% there */
-  if(stageIdx>=3&&Math.random()<.18)return ITEM_TYPES[3];
+function pickItemType(){ /* conch from Navami (stageIdx 3), ~18% there;
+     Judge Tour also previews it on Ashtami */
+  if((stageIdx>=3||tour)&&Math.random()<.18)return ITEM_TYPES[3];
   return ITEM_TYPES[Math.random()<.55?0:(Math.random()<.5?1:2)]; }
-function spawnItem(){ const t=pickItemType();
+function spawnItem(forceKind){ const t=forceKind
+    ?ITEM_TYPES.find(i=>i.kind===forceKind):pickItemType();
   let x=0,y=0;  // street only (y 235..485): never on the idol, sky or stalls
   for(let tries=0;tries<12;tries++){ x=50+Math.random()*(W-100); y=235+Math.random()*250;
-    if(x>790&&y>385)continue; // never under the DANCE button (bottom-right)
+    if(x>790&&y>345)continue; // never under DANCE, incl. compact portrait button
     if(!player||Math.hypot(x-player.x,y-(player.y+36))>90)break; }
   items.push({x,y,r:16,bob:Math.random()*6.28,...t}); }
 function spawnCrowd(edge,x,y,vx,vy,wave){ if(crowds.length>=MAX_CROWDS)return;
@@ -180,7 +192,7 @@ function spawnWave(){ const s=STAGES[stageIdx],kind=waveCount%3; waveCount++;
 function spawnPower(){ if(items.filter(i=>i.power).length>=2)return;  // never flood the street
   const k=POWER_TYPES[Math.floor(Math.random()*3)];
   let px=60+Math.random()*(W-120),py=240+Math.random()*220;
-  if(px>790&&py>385)px=760; // keep power-ups clear of DANCE button too
+  if(px>790&&py>345)px=760; // keep power-ups clear of DANCE button too
   items.push({x:px,y:py,r:17,bob:0,power:true,ttl:12,points:0,color:'#9be7ff',...k}); } // street only y 240..460
 function burst(x,y,color,n,spread){ n=reducedMotion?Math.ceil((n||14)/3):(n||14);
   for(let i=0;i<n&&particles.length<MAX_PARTICLES;i++){const a=Math.random()*6.28,v=(40+Math.random()*150)*(spread||1);
@@ -242,7 +254,7 @@ function endGame(win){ setState('end'); checkBadges();
   clearField(); spawnAmbient();
   $('endScreen').classList.remove('hidden'); updateHUD();
   announce((win?'You win! ':'Game over. ')+'Final score '+score+'.');
-  try{$('againBtn').focus({preventScroll:true});}catch(e){}
+  focusSoon('againBtn','end');
   if(win){fireworks(7);cheer();conch();} }
 /* share the result: native share sheet where available, clipboard fallback */
 async function shareScore(){ const text='🪔 I scored '+score+' in Pandal Rush — Durga Puja Night! '
@@ -1229,7 +1241,7 @@ if(DEMO){
         if(items.length){ let best=null,bd=1e9;
           for(const it of items){const d=Math.hypot(it.x-player.x,it.y-(player.y+36));
             if(d<bd){bd=d;best=it;}}
-          if(best)pointer={x:best.x,y:best.y-36}; } } },120); // steer feet onto offering
+          if(best)pointer={x:best.x,y:best.y+18}; } } },120); // pointer.y-54=best.y-36, so feet (player.y+36) land on offering
   },400);
 }
 /* test hook (read-only state for automated checks; extra controls only
@@ -1244,6 +1256,7 @@ window.__pandalRush={get state(){return state},get score(){return score},
   get beatPhase(){return beatPhase},get beatWindow(){return beatWindow()},get audioOffsetMs(){return audioOffsetMs},
   get pointerTarget(){return pointer?{x:pointer.x,y:pointer.y-54}:null},
   get playerY(){return player?player.y:null},get itemCount(){return items.length},
+  get itemKinds(){return items.map(i=>i.kind)},
   get shapeCues(){return shapeCues},
   get powerTimers(){return{shield,magnet,slow,invuln}},
   get itemShapes(){return ITEM_TYPES.map(t=>t.kind+':'+t.shape)},
@@ -1260,7 +1273,7 @@ if(DEMO)Object.assign(window.__pandalRush,{
     items.push({x:player.x,y:player.y+36,r:16,bob:0,...ITEM_TYPES[0]});},
   /* pass-8 bounds probes (demo only) */
   sampleSpawns:()=>{const keep=items,iy=[],py=[];let danceCorner=0;
-    for(let i=0;i<300;i++){items=[];spawnItem();iy.push(items[0].y);if(items[0].x>790&&items[0].y>385)danceCorner++;
+    for(let i=0;i<300;i++){items=[];spawnItem();iy.push(items[0].y);if(items[0].x>790&&items[0].y>345)danceCorner++;
       items=[];spawnPower();py.push(items[0].y);}
     items=keep;
     return{danceCorner,itemMin:Math.min(...iy),itemMax:Math.max(...iy),

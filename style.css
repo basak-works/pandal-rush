@@ -155,3 +155,22 @@ footer{margin-top:10px;color:#9d86c9;font-size:12px;text-align:center;font-famil
 
 /* reduced-motion toggle (not just OS setting) stops Fever pulse */
 body.reduced-motion #feverPill{animation:none}
+
+/* Pass 12 portrait play: the 16:9 street is only ~196px tall on a
+   360px phone, so HUD pills/meters/beat bar/DANCE shrink and spread
+   out instead of covering the keeper and offerings. */
+@media (orientation:portrait) and (max-width:640px){
+  .pill{padding:2px 6px;font-size:10px}
+  #score{top:5px;left:5px;font-size:11px}
+  #stage{top:5px}
+  #hearts{top:5px;right:5px}
+  #combo{top:31px;left:5px}
+  #goal{top:31px;right:5px}
+  #feverPill{top:57px;left:5px}
+  #meters{left:5px;bottom:5px;gap:2px}
+  .meter{font-size:10px}
+  .meter .track{width:42px;height:6px}
+  #beatbar{width:36%;bottom:6px;height:7px}
+  #danceBtn{width:48px;height:48px;right:6px;bottom:18px;font-size:9px;line-height:1.15}
+  #toast{bottom:20px;max-width:calc(100% - 118px)}
+}
