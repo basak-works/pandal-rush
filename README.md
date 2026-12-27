@@ -7,7 +7,35 @@ A complete, original, playable **festival browser game** built for the
 ![Play](https://img.shields.io/badge/play-live-brightgreen) ![Stages](https://img.shields.io/badge/stages-5-orange) ![Assets](https://img.shields.io/badge/external_assets-0-blue) ![License](https://img.shields.io/badge/license-MIT-yellow)
 
 **▶ Play it live:** https://basak-works.github.io/pandal-rush/
-*(If the link is still deploying, open `index.html` locally — no build step, no dependencies.)*
+*(No build step, no dependencies — or just open `index.html` locally.)*
+
+## 🎯 The pitch (30 seconds)
+
+**Beat-synced survival in a festival street.** You are the dhunuchi
+keeper at Kolkata's Durga Puja. Offerings are worth more — and your
+combo grows — only when you collect them **on the dhak drum beat**.
+Off-beat grabs decay your combo. Fill the Fever meter for double
+points, spin the dhunuchi dance to scatter crowd surges, and survive
+five nights (Shashthi → Dashami) of rising crowds, rain and
+choreographed crowd-wave boss patterns. Every pixel is code-drawn
+canvas art (including a stylised Durga idol with chalchitra arch,
+mukut and trishul) and every sound — dhak, kansar bell, conch,
+chimes — is synthesized live with WebAudio. **Zero external assets.**
+
+## 👀 Judge's 60-second tour
+
+1. **Title** — ambient revellers, quick-start chips, Start is focused
+   (just press `Enter`/`Space`).
+2. **Shashthi** — collect a lamp exactly as the beat bar hits its
+   centre mark: combo rises, chime pitch climbs.
+3. Press **`Space`** near a reveller — dhunuchi dance knockback.
+4. Keep collecting on-beat — **🔥 Fever Mode** (double points, golden
+   trail) and a **🏅 badge toast** will fire.
+5. Reach **Ashtami** (~1 minute) — ⚠ warning, then the first
+   crowd-wave boss pattern (line / V / ring) surges in.
+6. Try **🐢 Reduced motion**, **🔷 Shape cues**, the **🥁 audio-offset
+   slider**, `P` pause, `M` mute — then finish on the end screen with
+   badges + **📣 Share Score**.
 
 ![Gameplay](screenshots/gameplay.png)
 ![Title screen](screenshots/title.png)
@@ -52,6 +80,36 @@ flame alive until the farewell dawn of Dashami: *"Asche bochor abar hobe"*
   warning. Dashami waves arrive every 15 seconds.
 - **Rain** falls on Ashtami/Navami nights.
 - Win by completing all five nights; lose if your hearts run out.
+- **Off-beat collects decay your combo by 1** — rhythm is the game.
+- The beat lands when the beat bar reaches its **centre mark**; the
+  drum sound, HUD and collect window all agree on that instant.
+
+### Controls & accessibility matrix
+
+| Need | How |
+|---|---|
+| Move / dance / pause / mute | `WASD`/arrows · `Space`/`Shift` · `P`/`Esc` · `M` (touch: drag, DANCE button, deliberate double-tap) |
+| Keyboard-only play | Start button is focused on load; `Enter` advances screens; buttons blur after click so `Space` always dances; focus rings visible |
+| Reduced motion | 🐢 toggle (auto-on from OS `prefers-reduced-motion`): no shake, parallax, spin, bob or twinkle; fewer particles/fireworks |
+| Colour-blind support | 🔷 Shape cues: circle/triangle/square outlines per item type, so colour is never the only signal |
+| Screen reader | Canvas labelled; stage/pause/badge/result announced via ARIA live regions; HUD is decorative (`aria-hidden`) |
+| Audio latency | 🥁 offset slider ±200 ms (persisted) shifts the on-beat window |
+| Small screens | Responsive 16:9; portrait phones get a rotate hint; landscape hides page chrome so the game fills the screen |
+
+### Difficulty curve
+
+| Night | Goal | Crowd | Speed | Rain | First wave | Wave repeat |
+|---|---|---|---|---|---|---|
+| Shashthi | 8 | 3 | ×1.00 | — | — | — |
+| Saptami | 10 | 4 | ×1.15 | — | — | — |
+| Ashtami | 12 | 5 | ×1.30 | light | 11 s | 26 s |
+| Navami | 14 | 6 | ×1.45 | heavy | 9 s | 20 s |
+| Dashami | 16 | 8 | ×1.65 | light | 7 s | 15 s |
+
++1 heart restored each night. Wave revellers despawn after crossing
+(14 s TTL) and total crowd is hard-capped, so the street can never
+flood. Slow-time slows the crowd/street only — never the keeper, the
+beat or your cooldowns. Hitboxes are forgiving: grazes don't hurt.
 
 ## ✨ Features & mechanics
 
@@ -65,10 +123,13 @@ flame alive until the farewell dawn of Dashami: *"Asche bochor abar hobe"*
 | 🛡🧲⏳ Power-ups | Shield, magnet, slow-time |
 | 🎆 Visual wow | Parallax skyline/pandal/lights, twinkling bulbs, fireworks, lamp-glow lighting, vignette, smoke trail |
 | 🔊 Synthesized sound | Dhak drum, kansar bell, conch shell, pentatonic chimes, crowd cheer — WebAudio, no audio files |
-| ♿ Accessibility | Reduced-motion toggle (respects OS setting), colour-blind shape cues, focus rings, ARIA labels |
+| ♿ Accessibility | Reduced-motion toggle (respects OS; kills shake/parallax/spin/bob/twinkle, cuts particles), colour-blind shape cues, focus rings + focus management, ARIA live announcements, zoom allowed |
 | 📱 Mobile | Drag movement, big DANCE button, double-tap dance, responsive 16:9 |
-| 📖 Tutorial | In-game How-to-Play overlay with 6 mechanic cards |
-| ⚡ Performance | Particle cap, precomputed stars, dt clamp, auto-pause when tab hidden |
+| 📖 Tutorial | Quick-start chips on title + How-to-Play overlay with 6 mechanic cards |
+| 🏅 Achievements | 8 persisted badges (First Light → Puja Complete) with unlock toasts |
+| 📣 Share score | Native share sheet / clipboard fallback on the end screen |
+| 🥁 Audio calibration | ±200 ms offset slider shifts the on-beat window for Bluetooth lag; master gain + limiter prevents clipping |
+| ⚡ Performance | HiDPI backing store (DPR capped 1.5), cached gradients/HUD writes, particle + crowd caps, dt clamp, auto-pause when tab hidden |
 
 - Fully **code-drawn art** on HTML5 Canvas — pandal, string lights,
   marigold garlands, food stalls, moon, crowd characters. Zero image assets
@@ -90,16 +151,21 @@ pandal-rush/
 ├── index.html          # page shell, HUD, title/stage/end screens
 ├── style.css           # layout, HUD pills, screens, buttons
 ├── game.js             # entire game engine (see below)
-├── screenshots/        # title, gameplay, mobile + social preview (1200×630)
+├── screenshots/        # title, gameplay, mobile + social preview
+├── tests/qa.mjs        # automated soak test (see Testing)
 ├── README.md
 └── LICENSE             # MIT
 ```
 
-`game.js` is organised in clear sections: stage/item data → WebAudio synth
-(dhak/chime/thud) → setup & spawning → fixed-clamp update loop (movement
-physics, beat tracking, collisions, power-ups, particles) → code-drawn
-rendering → keyboard/pointer input. A read-only `window.__pandalRush` hook
-exposes state for automated tests.
+`game.js` is organised in clear sections, documented at the top of the
+file: stage/item data → WebAudio synth (voices → capped master gain →
+compressor/limiter → destination; finished nodes disconnect) →
+run/stage lifecycle & spawning → achievements → fixed-clamp update
+loop (real-time timers vs slow-time world movement, beat tracking,
+collisions, power-ups, particles) → parallax code-drawn rendering
+(cached gradients, HiDPI transform) → keyboard/pointer input with a
+focus guard. A read-only `window.__pandalRush` hook exposes state for
+automated tests; extra QA controls exist only under `?demo=1`.
 
 ## 🚀 Install / setup / run
 
@@ -114,12 +180,36 @@ python3 -m http.server 8000   # then visit http://localhost:8000
 
 ## ✅ Testing
 
-- `node --check game.js` — syntax verified
-- Headless Chrome play-test (CDP + `?demo=1` autopilot, 32 s): Fever Mode
-  triggered twice, reached **Dashami** (score 7785, 1 heart left),
-  dance + accessibility toggles smoke-tested, **zero console errors**
-- Title/gameplay/mobile/social screenshots captured headlessly; visually
-  inspected (smoke-trail size fixed after first pass)
+Automated soak test is committed in [`tests/qa.mjs`](tests/qa.mjs)
+(no dependencies; drives headless Chrome over CDP):
+
+```bash
+CHROME=/path/to/chrome node tests/qa.mjs
+```
+
+Latest run: **32/32 checks passed** — demo autopilot, HUD visibility,
+pause/resume/mute labels + ARIA, dance cooldown, all 5 stages,
+crowd-wave hard cap, Fever trigger, win + game-over paths, badges,
+Play Again restart, audio-offset slider, reduced-motion/shape-cue
+toggles, double-tap dance vs steering-drag (no false trigger),
+**61 FPS** while playing, portrait rotate hint, landscape layout,
+and **zero console errors** on desktop + mobile.
+
+Plus a full autopilot soak: Shashthi → Dashami **win** in ~40 s
+(score 5290, 2 hearts left, 6 badges, crowd peaked at 9), zero
+console errors. Title/gameplay/mobile/social screenshots are captured
+headlessly from the real game and visually inspected.
+
+## ⚠ Known limitations (honest list)
+
+- Sound starts only after the first user gesture (browser autoplay
+  policy) — by design; the title screen is silent until you press Start.
+- Emoji item glyphs (🪔🍮🌼) render in the player's OS emoji font, so
+  they vary slightly by platform; shape cues cover colour-blind play.
+- Best score, badges and audio offset persist in `localStorage` only —
+  no accounts, no server, no analytics.
+- Very old browsers without Canvas/WebAudio/Pointer Events won't run
+  it; any modern Chrome/Edge/Firefox/Safari will.
 
 ## 🙏 Credits
 

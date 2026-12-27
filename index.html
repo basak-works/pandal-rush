@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Pandal Rush — Durga Puja Night</title>
 <meta name="description" content="A festival browser game: guide the dhunuchi keeper through Kolkata's Durga Puja pandal streets, collect light on the dhak beat, trigger Fever Mode, and survive the Dashami crowd wave.">
 <meta property="og:title" content="Pandal Rush — Durga Puja Night">
@@ -19,11 +19,11 @@
 <div id="wrap">
   <canvas id="game" width="960" height="540" aria-label="Pandal Rush game canvas. Use WASD or arrow keys to move, Space for the dhunuchi dance, P to pause, M to mute."></canvas>
   <div id="hud" aria-hidden="true">
-    <div class="pill" id="score">Score 0</div>
+    <div class="pill" id="score">⭐ Score 0</div>
     <div class="pill" id="stage">Shashthi</div>
     <div class="pill" id="hearts">❤❤❤</div>
-    <div class="pill" id="combo">Combo ×1</div>
-    <div class="pill" id="goal">Light 0/8</div>
+    <div class="pill" id="combo">🎵 Combo ×1</div>
+    <div class="pill" id="goal">🪔 Light 0/8</div>
     <div class="pill hidden" id="feverPill">🔥 FEVER ×2</div>
     <div id="meters">
       <div class="meter" title="Fever meter"><span>🔥</span><div class="track"><div id="feverFill"></div></div></div>
@@ -34,21 +34,25 @@
   <button id="danceBtn" aria-label="Dhunuchi dance move">💃<br>DANCE</button>
   <div class="screen" id="titleScreen">
     <h2>🪔 Pandal Rush</h2>
-    <p>Kolkata glows on Puja night. You are the <b>dhunuchi keeper</b>: gather sacred light, sweets and marigolds across five nights of Durga Puja — dodge crowd surges, collect <b>on the dhak beat</b> to build combo &amp; Fever, and spin the <b>dhunuchi dance</b> to scatter the crowd!</p>
+    <p>Kolkata glows on Puja night. You are the <b>dhunuchi keeper</b> — gather sacred light across five nights of Durga Puja, collect <b>on the dhak beat</b>, and spin the <b>dhunuchi dance</b> to scatter the crowd!</p>
+    <div class="chips" aria-label="Quick start">
+      <span>🪔 Collect the goal</span><span>🥁 On the beat = combo</span><span>💃 Space = dance</span><span>🎉 Dodge crowds</span>
+    </div>
     <div class="btnrow">
       <button class="btn" id="startBtn">▶ Start Shashthi Night</button>
       <button class="btn secondary" id="howBtn">📖 How to Play</button>
     </div>
     <div class="keys">⌨ WASD / Arrows move · <b>Space</b> dance · P pause · M mute &nbsp;·&nbsp; 📱 Drag + DANCE button</div>
+    <div class="keys" id="badgeLine"></div>
   </div>
-  <div class="screen hidden" id="howScreen" role="dialog" aria-label="How to play">
+  <div class="screen hidden" id="howScreen" role="dialog" aria-modal="true" aria-label="How to play">
     <h2>📖 How to Play</h2>
     <div class="howgrid">
       <div>🪔🍮🌼<b>Collect</b><span>Lamps, sweets &amp; marigolds fill each night's goal.</span></div>
       <div>🥁<b>On the beat</b><span>Grab offerings as the beat bar hits the centre mark — combo up to ×8 and Fever fills faster.</span></div>
       <div>🔥<b>Fever Mode</b><span>Full meter = 8 seconds of double points and a golden flame trail.</span></div>
       <div>💃<b>Dhunuchi Dance</b><span>Space / DANCE button: spin to knock revellers back (+25 each). 3s cooldown.</span></div>
-      <div>🎉<b>Dodge crowds</b><span>A bump costs a heart. Watch for ⚠ crowd-wave warnings on Navami &amp; Dashami!</span></div>
+      <div>🎉<b>Dodge crowds</b><span>A bump costs a heart. Watch for ⚠ crowd-wave warnings from Ashtami night!</span></div>
       <div>🛡🧲⏳<b>Power-ups</b><span>Shield, magnet and slow-time help you survive the surge.</span></div>
     </div>
     <button class="btn" id="howBackBtn">▶ Got it — Play!</button>
@@ -59,15 +63,27 @@
   </div>
   <div class="screen hidden" id="endScreen">
     <h2 id="endTitle">Dashami Dawn!</h2><p id="endText"></p>
-    <button class="btn" id="againBtn">↻ Play Again</button>
+    <div id="endBadges" aria-label="Achievement badges earned"></div>
+    <div class="btnrow">
+      <button class="btn" id="againBtn">↻ Play Again</button>
+      <button class="btn secondary" id="shareBtn">📣 Share Score</button>
+    </div>
+    <div class="keys" id="shareStatus" role="status"></div>
   </div>
+  <div id="toast" class="hidden" role="status" aria-live="polite"></div>
+  <div class="sr-only" id="announcer" aria-live="polite"></div>
 </div>
+<div id="rotateHint">📱 Tip: rotate your phone sideways for a bigger pandal street!</div>
 <div id="controls">
-  <button class="cbtn" id="pauseBtn">⏸ Pause (P)</button>
-  <button class="cbtn" id="muteBtn">🔊 Sound (M)</button>
+  <button class="cbtn" id="pauseBtn" aria-pressed="false">⏸ Pause (P)</button>
+  <button class="cbtn" id="muteBtn" aria-pressed="false">🔊 Sound (M)</button>
   <button class="cbtn" id="motionBtn" aria-pressed="false">🐢 Reduced motion</button>
   <button class="cbtn" id="cbBtn" aria-pressed="false">🔷 Shape cues</button>
   <button class="cbtn" id="restartBtn">↻ Restart</button>
+  <label class="cbtn slider" title="Shift the on-beat window if your audio (e.g. Bluetooth) lags">
+    🥁 Audio offset <input type="range" id="audioOffset" min="-200" max="200" step="10" value="0"
+      aria-label="Audio latency offset in milliseconds"> <span id="audioOffsetVal">0 ms</span>
+  </label>
 </div>
 <footer>Original browser game · No downloads · Keyboard + touch · Sound synthesized live with WebAudio · <span id="bestLine"></span></footer>
 <script src="game.js"></script>
