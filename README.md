@@ -4,11 +4,14 @@ A complete, original, playable **festival browser game** built for the
 **Coding in Christmas — Festival-Based Game Development Challenge**
 (Unstop Igniters Club, SRM University-AP), Round 2, 27 December 2026.
 
+![Play](https://img.shields.io/badge/play-live-brightgreen) ![Stages](https://img.shields.io/badge/stages-5-orange) ![Assets](https://img.shields.io/badge/external_assets-0-blue) ![License](https://img.shields.io/badge/license-MIT-yellow)
+
 **▶ Play it live:** https://basak-works.github.io/pandal-rush/
 *(If the link is still deploying, open `index.html` locally — no build step, no dependencies.)*
 
 ![Gameplay](screenshots/gameplay.png)
 ![Title screen](screenshots/title.png)
+![Mobile](screenshots/mobile.png)
 
 ## 🎉 Festival theme — Durga Puja, Kolkata
 
@@ -26,9 +29,10 @@ flame alive until the farewell dawn of Dashami: *"Asche bochor abar hobe"*
 | Action | Keyboard | Touch / Mouse |
 |---|---|---|
 | Move | `WASD` / Arrow keys | Drag on the game |
-| Pause | `P` | Pause button |
+| 💃 Dhunuchi Dance | `Space` / `Shift` | DANCE button / double-tap |
+| Pause | `P` / `Esc` | Pause button |
 | Mute | `M` | Sound button |
-| Start / next stage | `Enter` / `Space` | Buttons |
+| Start / next stage | `Enter` | Buttons |
 
 - **Collect** 🪔 lamps (50 pts), 🍮 sweets (30) and 🌼 marigolds (20) to
   reach each night's goal.
@@ -39,22 +43,37 @@ flame alive until the farewell dawn of Dashami: *"Asche bochor abar hobe"*
   +1 restored each new night) and resets your combo.
 - **Power-ups:** 🛡 Shield blocks one surge · 🧲 Magnet pulls offerings to
   you · ⏳ Slow-time calms the street.
-- **Rain** falls on Ashtami/Navami nights, and the **Dashami crowd wave**
-  is the final boss-like surge — 8 revellers at full speed.
+- **🔥 Fever Mode:** on-beat collects fill the fever meter; full meter =
+  8 seconds of **double points**, golden flame trail and a faster keeper.
+- **💃 Dhunuchi Dance:** spin to knock revellers back (+25 each) with brief
+  invulnerability — 3-second cooldown, shown on the dance meter.
+- **⚠ Crowd-wave boss patterns:** from Ashtami, choreographed waves surge
+  in — line sweeps, V formations and closing rings — with a 2-second
+  warning. Dashami waves arrive every 15 seconds.
+- **Rain** falls on Ashtami/Navami nights.
 - Win by completing all five nights; lose if your hearts run out.
 
 ## ✨ Features & mechanics
 
-- 5 hand-tuned stages with rising crowd count, speed, rain and goals
-- Rhythm mechanic synced to a synthesized **dhak drum** (WebAudio, no audio files)
-- Combo multiplier, score, hearts, stage goals, pause, mute, restart
-- Power-ups (shield / magnet / slow-time), particles, dhunuchi smoke trail,
-  screen shake, floating score text, invulnerability blink
+| Feature | Detail |
+|---|---|
+| 🎉 5 festival stages | Shashthi → Dashami, rising crowd/speed/rain/goals, real festival fact each night |
+| 🥁 Rhythm combo | Collect on the synthesized dhak beat, multiplier up to ×8 |
+| 🔥 Fever Mode | Meter → 8s double points, golden trail, faster keeper |
+| 💃 Dhunuchi Dance | Spin knockback move, +25/reveller, cooldown meter |
+| ⚠ Boss waves | Line / V / ring crowd patterns with warning banner |
+| 🛡🧲⏳ Power-ups | Shield, magnet, slow-time |
+| 🎆 Visual wow | Parallax skyline/pandal/lights, twinkling bulbs, fireworks, lamp-glow lighting, vignette, smoke trail |
+| 🔊 Synthesized sound | Dhak drum, kansar bell, conch shell, pentatonic chimes, crowd cheer — WebAudio, no audio files |
+| ♿ Accessibility | Reduced-motion toggle (respects OS setting), colour-blind shape cues, focus rings, ARIA labels |
+| 📱 Mobile | Drag movement, big DANCE button, double-tap dance, responsive 16:9 |
+| 📖 Tutorial | In-game How-to-Play overlay with 6 mechanic cards |
+| ⚡ Performance | Particle cap, precomputed stars, dt clamp, auto-pause when tab hidden |
+
 - Fully **code-drawn art** on HTML5 Canvas — pandal, string lights,
   marigold garlands, food stalls, moon, crowd characters. Zero image assets
-- **Synthesized sound** — dhak beats, pentatonic collect chimes, hit thuds
-- Responsive 16:9 stage, keyboard + touch + mouse, works on phones
-- Festival facts between stages; title, stage, pause, win and game-over screens
+- Festival facts between stages; title, tutorial, stage, pause, win and
+  game-over screens; best score saved locally
 - `?demo=1` autopilot mode (used for automated play-testing & screenshots)
 
 ## 🛠 Tech stack
@@ -71,7 +90,7 @@ pandal-rush/
 ├── index.html          # page shell, HUD, title/stage/end screens
 ├── style.css           # layout, HUD pills, screens, buttons
 ├── game.js             # entire game engine (see below)
-├── screenshots/        # title + gameplay captures
+├── screenshots/        # title, gameplay, mobile + social preview (1200×630)
 ├── README.md
 └── LICENSE             # MIT
 ```
@@ -96,9 +115,11 @@ python3 -m http.server 8000   # then visit http://localhost:8000
 ## ✅ Testing
 
 - `node --check game.js` — syntax verified
-- Headless Chrome play-test (CDP + `?demo=1` autopilot, 24 s): reached
-  Navami, score 6010, hearts lost to crowd collisions, **zero console errors**
-- Title/gameplay screenshots captured headlessly at 1100×780
+- Headless Chrome play-test (CDP + `?demo=1` autopilot, 32 s): Fever Mode
+  triggered twice, reached **Dashami** (score 7785, 1 heart left),
+  dance + accessibility toggles smoke-tested, **zero console errors**
+- Title/gameplay/mobile/social screenshots captured headlessly; visually
+  inspected (smoke-trail size fixed after first pass)
 
 ## 🙏 Credits
 
