@@ -183,8 +183,9 @@ body.reduced-motion #feverPill{animation:none}
    "Crowd wave incoming!" warning. Fixed positioning escapes the
    wrap's overflow:hidden (no transformed ancestor). */
 @media (orientation:portrait) and (max-width:640px){
-  #tourStep{position:fixed;top:auto;bottom:60px;left:50%;
+  #tourStep{position:fixed;top:auto;bottom:auto;left:50%;
     transform:translateX(-50%);max-width:94%;z-index:30;
+    font-size:12px;padding:5px 12px; /* pass15: readable, JS sets top just under frame */
     white-space:normal;text-align:center}
   #toast{position:fixed;bottom:10px;left:50%;transform:translateX(-50%);
     max-width:94%;z-index:31}

@@ -56,7 +56,9 @@ let fever=0,feverTime=0,danceCD=0,danceSpin=0,waveTimer=0,waveWarn=0,waveCount=0
 let reducedMotion=false,shapeCues=false;
 let tour=false; // Judge Tour demo: Ashtami start, separate score (never overwrites best)
 let tourChecks={conch:false,fever:false,dance:false};
-const TOUR_STEPS=['1/3 Collect the 🐚 guaranteed conch','2/3 Collect on the beat to trigger 🔥 Fever','3/3 Dance into the crowd wave to scatter it (Space / DANCE)','✓ Tour checks complete — finish Ashtami!'];
+let tourGoalAt=null; // pass15: when tour goal first reached with checks incomplete (hold clear max +20s)
+function tourChecksDone(){ return tourChecks.conch&&tourChecks.fever&&tourChecks.dance; }
+const TOUR_STEPS=['1/3 Collect the 🐚 guaranteed conch','2/3 Collect on the beat to trigger 🔥 Fever','3/3 Dance into the crowd wave to scatter it (Space / DANCE)','✓ Tour checks complete!'];
 function tourStepText(){ if(!tour)return '';
   if(!tourChecks.conch)return TOUR_STEPS[0];
   if(!tourChecks.fever)return TOUR_STEPS[1];
@@ -144,7 +146,7 @@ function spawnAmbient(){ if(crowds.length)return;
 function startGame(tourMode){ tour=!!tourMode;
   score=0;combo=1;comboTimer=0;hearts=3;stageIdx=tour?2:0;elapsed=0;
   fever=tour?68:0;feverTime=0; // tour: 2 on-beat collects trigger Fever
-  collected=0;shield=magnet=slow=invuln=0; tourChecks={conch:false,fever:false,dance:false};
+  collected=0;shield=magnet=slow=invuln=0; tourChecks={conch:false,fever:false,dance:false}; tourGoalAt=null;
   danceCD=0;danceSpin=0;shake=0;resetStats();runBadges=[];clearField();resetPlayer();
   $('shareStatus').textContent=''; showStage(); }
 function showStage(){ setState('stage'); const s=STAGES[stageIdx];
@@ -172,7 +174,7 @@ function beginStage(){ const s=STAGES[stageIdx]; collected=0;items=[];crowds=[];
   if(tour&&stageIdx===2)spawnItem('conch'); // Judge Tour guarantees one conch (extras may spawn)
   for(let i=items.length;i<5;i++)spawnItem();
   $('stageScreen').classList.add('hidden'); setState('playing'); audio(); conch();
-  announce(s.name+' night started.'); updateHUD(); }
+  announce(s.name+' night started.'); updateHUD(); if(typeof positionTourPill==='function')positionTourPill(); }
 function pickItemType(){ /* conch from Navami (stageIdx 3), ~18% there;
      Judge Tour also spawns it on Ashtami */
   if((stageIdx>=3||tour)&&Math.random()<.18)return ITEM_TYPES[3]; // tour extras beyond the guaranteed one
@@ -250,14 +252,19 @@ function updateHUD(){ setText('score','⭐ Score '+score);
   setText('stage',(tour?'👀 Tour · ':'🌙 ')+STAGES[stageIdx].name);
   setText('hearts','❤'.repeat(Math.max(0,hearts))+'🖤'.repeat(Math.max(0,3-hearts)));
   setText('combo','🎵 Combo ×'+combo+(shield>0?'  🛡':'')+(magnet>0?'  🧲':'')+(slow>0?'  ⏳':''));
-  setText('goal','🪔 Light '+collected+'/'+STAGES[stageIdx].goal);
+  setText('goal','🪔 Light '+Math.min(collected,STAGES[stageIdx].goal)+'/'+STAGES[stageIdx].goal);
   $('feverFill').style.transform='scaleX('+(feverTime>0?1:fever/100)+')';
   $('danceFill').style.transform='scaleX('+(1-Math.min(1,danceCD/DANCE_COOLDOWN))+')';
   $('feverPill').classList.toggle('hidden',feverTime<=0);
   $('wrap').classList.toggle('fever',feverTime>0);
   $('danceBtn').disabled=danceCD>0||state!=='playing';
-  const ts=$('tourStep'); ts.classList.toggle('hidden',!tour||state!=='playing');
+  const ts=$('tourStep'); ts.classList.toggle('hidden',!tour||state!=='playing'||(tourChecksDone()&&stageIdx!==2)); // pass15: no stale pill on Navami+
   setText('tourStep','👀 '+tourStepText()); }
+function clearStage(){ stats.stagesCleared++;
+  if(stats.heartsLostStage===0)stats.untouchableNights++; checkBadges();
+  updateHUD(); fireworks(4); tourGoalAt=null;
+  if(stageIdx>=STAGES.length-1){endGame(true);}
+  else{stageIdx++;hearts=3;showStage();} } // hearts refilled each night
 function endGame(win){ setState('end'); checkBadges();
   let best=0; try{ best=+localStorage.getItem('pandalRushBest')||0;
     if(!tour&&score>best){best=score;localStorage.setItem('pandalRushBest',best);} }catch(e){} // tour score never overwrites best
@@ -269,7 +276,7 @@ function endGame(win){ setState('end'); checkBadges();
   $('endBadges').innerHTML=runBadges.length
     ?runBadges.map(b=>'<span>'+b.icon+' '+b.name+'</span>').join('')
     :'<span>🏅 Badges: '+unlocked.size+' / '+BADGES.length+'</span>';
-  $('bestLine').textContent='Best score: '+best;
+  $('bestLine').textContent=best?'· Best score: '+best:'';
   clearField(); spawnAmbient();
   $('endScreen').classList.remove('hidden'); updateHUD();
   announce((win?'You win! ':'Game over. ')+'Final score '+score+'.');
@@ -336,6 +343,7 @@ function update(dt){ // ambient fireworks/particles run on every screen
   invuln=Math.max(0,invuln-realDt);danceCD=Math.max(0,danceCD-realDt);danceSpin=Math.max(0,danceSpin-realDt);
   /* crowd-wave boss timer with warning */
   const s=STAGES[stageIdx];
+  if(tour&&stageIdx===2&&tourGoalAt!==null&&(tourChecksDone()||elapsed-tourGoalAt>=20)){ clearStage(); return; }
   if(s.wave){ waveTimer-=realDt;
     if(waveTimer<=2.2&&waveTimer>0&&waveWarn===0){waveWarn=1;
       floater(W/2,250,'⚠ Crowd wave incoming!','#ff8a8a',24); tone(440,.25,'square',.10,660);}
@@ -391,12 +399,15 @@ function update(dt){ // ambient fireworks/particles run on every screen
           floater(player.x,player.y-78,'🐚 CONCH BLAST!'+(blown?' ×'+blown:''),'#b6f2ff',22);
           burst(player.x,player.y,'#b6f2ff',30,1.7); }
         chime(combo-1); burst(it.x,it.y,it.color,16); checkBadges();
-        if(collected>=STAGES[stageIdx].goal){ stats.stagesCleared++;
-          if(stats.heartsLostStage===0)stats.untouchableNights++; checkBadges();
-          updateHUD(); fireworks(4);
-          if(stageIdx>=STAGES.length-1){endGame(true);}
-          else{stageIdx++;hearts=3;showStage();} // hearts refilled each night: fair, forgiving curve
-          return; } }
+        if(collected>=STAGES[stageIdx].goal){
+          /* pass15 Judge Tour pacing: hold Ashtami clear until the
+             checklist is done, max +20s after goal, so judges can
+             read/finish steps; normal game clears immediately */
+          if(tour&&stageIdx===2&&!tourChecksDone()){
+            if(tourGoalAt===null){ tourGoalAt=elapsed;
+              floater(W/2,250,'👀 Finish the tour checks!','#6ae2ff',22); }
+            if(elapsed-tourGoalAt<20){ updateHUD(); return; } }
+          clearStage(); return; } }
       updateHUD(); } }
   items=items.filter(i=>!i.dead);
   for(const c of crowds){ c.wob+=dt*4; if(c.wave){c.ttl-=dt; if(c.ttl<=0)c.dead=true;} // slow-time also slows wave expiry
@@ -1249,8 +1260,14 @@ offsetSlider.addEventListener('input',()=>{ audioOffsetMs=+offsetSlider.value;
 offsetSlider.addEventListener('change',e=>e.currentTarget.blur());
 syncOffset();
 try{ const b=+localStorage.getItem('pandalRushBest')||0;
-  if(b)$('bestLine').textContent='Best score: '+b; }catch(e){}
+  if(b)$('bestLine').textContent='· Best score: '+b; }catch(e){}
 syncToggles(); resetPlayer(); spawnAmbient(); badgeLine();
+function positionTourPill(){ const ts=$('tourStep');
+  if(matchMedia('(orientation:portrait) and (max-width:640px)').matches){
+    ts.style.top=($('wrap').getBoundingClientRect().bottom+8)+'px'; } // just under frame
+  else ts.style.top=''; }
+addEventListener('resize',positionTourPill); addEventListener('orientationchange',positionTourPill);
+positionTourPill();
 document.body.dataset.state=state; updateHUD();
 try{$('startBtn').focus({preventScroll:true});}catch(e){}
 /* demo mode (?demo=1): autopilot for screenshots / automated play-test */
@@ -1275,7 +1292,7 @@ window.__pandalRush={get state(){return state},get score(){return score},
   get fever(){return feverTime>0?'FEVER':Math.round(fever)},
   get crowds(){return crowds.length},get items(){return items.length},
   get stats(){return {...stats}},get badges(){return [...unlocked]},
-  get danceCD(){return danceCD},get tour(){return tour},get tourStep(){return tourStepText()},get tourChecks(){return {...tourChecks}},get spaceHeld(){return spaceHeld},get enterHeld(){return enterHeld},get keeperGroundY(){return player?player.y+36:null},get pickupY(){return player?player.y+36:null},get waveTimer(){return waveTimer},
+  get danceCD(){return danceCD},get tour(){return tour},get tourStep(){return tourStepText()},get tourChecks(){return {...tourChecks}},get tourGoalAt(){return tourGoalAt},get tourChecksDone(){return tourChecksDone()},get spaceHeld(){return spaceHeld},get enterHeld(){return enterHeld},get keeperGroundY(){return player?player.y+36:null},get pickupY(){return player?player.y+36:null},get waveTimer(){return waveTimer},
   get beatPhase(){return beatPhase},get beatWindow(){return beatWindow()},get audioOffsetMs(){return audioOffsetMs},
   get pointerTarget(){return pointer?{x:pointer.x,y:pointer.y-54}:null},
   get playerY(){return player?player.y:null},get itemCount(){return items.length},

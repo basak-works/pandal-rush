@@ -211,7 +211,7 @@ node tests/qa.mjs            # auto-detects Chrome/Chromium
 CHROME=/path/to/chrome node tests/qa.mjs   # if yours is elsewhere
 ```
 
-Latest run: **88/88 checks passed** — demo autopilot, HUD visibility,
+Latest run: **92/92 checks passed** — demo autopilot, HUD visibility,
 pause/resume/mute labels + ARIA, dance cooldown, all 5 stages,
 crowd-wave hard cap, **audio actually connected to the speakers**
 (`AudioNode.connect` instrumented before page load — a broken
@@ -231,7 +231,7 @@ Start/**Judge Tour**/How-to/end-screen buttons fully on-screen
 landscape beat bar on-screen, **restart fully resets** collected +
 power timers, **badge toast sits low** (never over the idol),
 **shape-cue shapes all distinct** across offerings/power-ups,
-**conch absent in normal play before Navami / present, collectable and blasting the wave back after**, **Judge Tour guaranteed conch**, **touch steering offset** (feet land above the finger), **autopilot `best.y+18` feet targeting**, **delayed stage/end focus + held-Space/Enter guard** (focus waits for release, repeats preventDefault-ed; the original press cannot skip screens; a fresh press still advances), **Judge Tour 3-step checklist** (conch → Fever → dance that actually hits the crowd wave — zero wave hits does not complete step 3), **portrait toast + tour pill below the game frame**, **keeper grounded** (feet, ground marker, pickup point and beat ring all on the same line), **badge toast wraps** instead of truncating, **no false Untouchable/Tour badges**, **DANCE keyboard click + no spawns under the button**, **portrait 48 px DANCE + non-overlapping HUD**, **reduced-motion toggle stops Fever pulse**, **beat window wider early (.16→.11)**, and
+**conch absent in normal play before Navami / present, collectable and blasting the wave back after**, **Judge Tour guaranteed conch**, **touch steering offset** (feet land above the finger), **autopilot `best.y+18` feet targeting**, **delayed stage/end focus + held-Space/Enter guard** (focus waits for release, repeats preventDefault-ed; the original press cannot skip screens; a fresh press still advances), **Judge Tour 3-step checklist** (conch → Fever → dance that actually hits the crowd wave — zero wave hits does not complete step 3), **portrait toast + tour pill below the game frame** (pill 12px, just under the frame), **tour pacing hold** (Ashtami clear waits for checklist, max +20s), **no stale tour pill on Navami+**, **footer best-score dot only when a best exists**, **keeper grounded** (feet, ground marker, pickup point and beat ring all on the same line), **badge toast wraps** instead of truncating, **no false Untouchable/Tour badges**, **DANCE keyboard click + no spawns under the button**, **portrait 48 px DANCE + non-overlapping HUD**, **reduced-motion toggle stops Fever pulse**, **beat window wider early (.16→.11)**, and
 **zero console errors** on desktop + mobile.
 
 Plus earlier bot verification (pass 6): crowd wave appeared in
