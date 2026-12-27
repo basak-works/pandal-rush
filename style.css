@@ -9,6 +9,7 @@ canvas{width:100%;height:100%;display:block;touch-action:none;background:#160a33
 .pill{position:absolute;background:#14082add;border:1px solid #ffd76a88;border-radius:999px;padding:5px 12px;font-size:clamp(11px,1.8vw,15px);color:#ffe9b0}
 #score{top:10px;left:10px}#stage{top:10px;left:50%;transform:translateX(-50%)}
 #hearts{top:10px;right:10px}#combo{top:48px;left:10px;color:#ffb3e2}#goal{top:48px;right:10px}
+#tourStep{top:124px;left:10px; /* left stack: never over idol face */background:#102a43ee;border-color:#6ae2ff;color:#dff6ff;font-weight:bold;text-align:center;max-width:92%}
 #feverPill{top:86px;left:10px;background:#5c1400ee;border-color:#ff8a3a;color:#ffd76a;font-weight:bold;animation:feverPulse .5s infinite alternate} /* left stack: never over idol face */
 @keyframes feverPulse{from{transform:scale(1)}to{transform:scale(1.08)}}
 #meters{position:absolute;left:10px;bottom:10px;display:flex;flex-direction:column;gap:4px}
@@ -26,7 +27,7 @@ canvas{width:100%;height:100%;display:block;touch-action:none;background:#160a33
 .chips{display:flex;gap:7px;flex-wrap:wrap;justify-content:center;font-family:Verdana,sans-serif}
 .chips span{background:#241047d9;border:1px solid #ffd76a66;border-radius:999px;padding:5px 12px;font-size:12.5px;color:#ffe9b0}
 /* toast sits low, above the beat bar — never over the idol's face */
-#toast{position:absolute;bottom:30px;left:50%;transform:translateX(-50%);z-index:30;background:#3a1c00f2;border:2px solid #ffd76a;border-radius:999px;padding:8px 18px;font-family:Verdana,sans-serif;font-size:clamp(11px,1.8vw,14px);font-weight:bold;color:#ffe9b0;box-shadow:0 8px 26px #000c;pointer-events:none;white-space:nowrap;max-width:min(94%,calc(100% - 190px));overflow:hidden;text-overflow:ellipsis}
+#toast{position:absolute;bottom:30px;left:50%;transform:translateX(-50%);z-index:30;background:#3a1c00f2;border:2px solid #ffd76a;border-radius:18px;padding:8px 18px;font-family:Verdana,sans-serif;font-size:clamp(11px,1.8vw,14px);font-weight:bold;color:#ffe9b0;box-shadow:0 8px 26px #000c;pointer-events:none;white-space:normal;text-align:center;line-height:1.35;max-width:min(94%,calc(100% - 190px));overflow-wrap:break-word}
 @media (max-width:640px){#toast{bottom:26px;max-width:calc(100% - 150px);padding:6px 12px}}
 #endBadges{display:flex;gap:7px;flex-wrap:wrap;justify-content:center;max-width:680px;font-family:Verdana,sans-serif}
 #endBadges span{background:#241047d9;border:1px solid #ffd76a88;border-radius:999px;padding:5px 12px;font-size:12.5px;color:#ffe9b0}
@@ -167,6 +168,7 @@ body.reduced-motion #feverPill{animation:none}
   #combo{top:31px;left:5px}
   #goal{top:31px;right:5px}
   #feverPill{top:57px;left:5px}
+  #tourStep{top:83px;left:5px;font-size:9px;padding:2px 6px;max-width:58%}
   #meters{left:5px;bottom:5px;gap:2px}
   .meter{font-size:10px}
   .meter .track{width:42px;height:6px}

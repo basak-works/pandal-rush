@@ -55,6 +55,13 @@ let shield=0,magnet=0,slow=0,invuln=0,elapsed=0;
 let fever=0,feverTime=0,danceCD=0,danceSpin=0,waveTimer=0,waveWarn=0,waveCount=0,parallax=0;
 let reducedMotion=false,shapeCues=false;
 let tour=false; // Judge Tour demo: Ashtami start, separate score (never overwrites best)
+let tourChecks={conch:false,fever:false,dance:false};
+const TOUR_STEPS=['1/3 Collect the 🐚 preview conch','2/3 Collect on the beat to trigger 🔥 Fever','3/3 Press Space / DANCE to scatter the crowd wave','✓ Tour checks complete — finish Ashtami!'];
+function tourStepText(){ if(!tour)return '';
+  if(!tourChecks.conch)return TOUR_STEPS[0];
+  if(!tourChecks.fever)return TOUR_STEPS[1];
+  if(!tourChecks.dance)return TOUR_STEPS[2];
+  return TOUR_STEPS[3]; }
 try{ reducedMotion=matchMedia('(prefers-reduced-motion: reduce)').matches; }catch(e){}
 const BEAT_MS=560;               // dhak tempo (~107 BPM)
 const BEAT_WINDOWS=[.16,.14,.12,.11,.11]; // wider early (±16% Shashthi → ±11% late, ~±90→±62 ms)
@@ -112,14 +119,20 @@ function setState(next){ state=next; document.body.dataset.state=next;
   $('pauseBtn').textContent=paused?'▶ Resume (P)':'⏸ Pause (P)';
   $('pauseBtn').setAttribute('aria-pressed',paused); }
 function announce(msg){ $('announcer').textContent=msg; }
-/* Delayed screen focus: if the player is holding/tapping Space when a
-   stage/end screen appears, immediate focus could turn that same press
-   into an accidental Begin/Play Again activation and skip the screen.
-   Wait 650ms, and only focus if that screen is still current. */
-let focusTimer=null;
+/* Held-Space guard: a Space press that began during play must never
+   activate Begin/Play Again. Focus waits 650ms AND until Space has
+   been fully released; keyboard clicks (detail 0) on the guarded
+   button are also swallowed while that original press is still held.
+   A fresh press after release works normally. */
+let focusTimer=null,spaceHeld=false,guardedButton=null;
 function focusSoon(id,expectedState){ clearTimeout(focusTimer);
-  focusTimer=setTimeout(()=>{ if(state===expectedState){
-    try{$(id).focus({preventScroll:true});}catch(e){} } },650); }
+  guardedButton=spaceHeld?id:null;
+  const tryFocus=()=>{ if(state!==expectedState)return;
+    if(spaceHeld){ focusTimer=setTimeout(tryFocus,100); return; }
+    guardedButton=null;
+    try{$(id).focus({preventScroll:true});}catch(e){} };
+  focusTimer=setTimeout(tryFocus,650); }
+function spaceGuardBlocks(id,event){ return guardedButton===id&&spaceHeld&&(!event||event.detail===0); }
 function clearField(){ items=[];crowds=[];floaters=[];rain=[];pointer=null;keys={}; }
 /* gentle revellers wandering behind menu screens — first-impression life */
 function spawnAmbient(){ if(crowds.length)return;
@@ -127,13 +140,13 @@ function spawnAmbient(){ if(crowds.length)return;
 function startGame(tourMode){ tour=!!tourMode;
   score=0;combo=1;comboTimer=0;hearts=3;stageIdx=tour?2:0;elapsed=0;
   fever=tour?68:0;feverTime=0; // tour: 2 on-beat collects trigger Fever
-  collected=0;shield=magnet=slow=invuln=0;
+  collected=0;shield=magnet=slow=invuln=0; tourChecks={conch:false,fever:false,dance:false};
   danceCD=0;danceSpin=0;shake=0;resetStats();runBadges=[];clearField();resetPlayer();
   $('shareStatus').textContent=''; showStage(); }
 function showStage(){ setState('stage'); const s=STAGES[stageIdx];
   clearField(); spawnAmbient();
   $('stageTitle').textContent='🌙 '+s.name+' Night';
-  $('stageFact').textContent=(tour&&stageIdx===2?'👀 JUDGE TOUR (demo — score kept separate): Fever meter is nearly full, a 🐚 conch is waiting to preview its crowd-blast, and the first crowd wave arrives in ~4 seconds. ':'')
+  $('stageFact').textContent=(tour&&stageIdx===2?'👀 JUDGE TOUR (demo — score kept separate, no badges): Step 1 collect the 🐚 preview conch, Step 2 collect on the beat to trigger 🔥 Fever, Step 3 press Space/DANCE when the crowd wave arrives (~4 seconds). ':'')
     +s.fact+'  Goal: collect '+s.goal+' lights & offerings.'
     +(stageIdx>0?'  ❤ Hearts refilled.':'')
     +(stageIdx>=3?'  🐚 New offering: the rare conch (70 pts) — collecting it BLASTS the crowd wave back!':'')
@@ -238,7 +251,9 @@ function updateHUD(){ setText('score','⭐ Score '+score);
   $('danceFill').style.transform='scaleX('+(1-Math.min(1,danceCD/DANCE_COOLDOWN))+')';
   $('feverPill').classList.toggle('hidden',feverTime<=0);
   $('wrap').classList.toggle('fever',feverTime>0);
-  $('danceBtn').disabled=danceCD>0||state!=='playing'; }
+  $('danceBtn').disabled=danceCD>0||state!=='playing';
+  const ts=$('tourStep'); ts.classList.toggle('hidden',!tour||state!=='playing');
+  setText('tourStep','👀 '+tourStepText()); }
 function endGame(win){ setState('end'); checkBadges();
   let best=0; try{ best=+localStorage.getItem('pandalRushBest')||0;
     if(!tour&&score>best){best=score;localStorage.setItem('pandalRushBest',best);} }catch(e){} // tour score never overwrites best
@@ -274,6 +289,7 @@ function tryDance(){ if(state!=='playing'||danceCD>0||!player)return;
   let hit=0;
   for(const c of crowds){ const dx=c.x-player.x,dy=c.y-player.y,d=Math.hypot(dx,dy);
     if(d<DANCE_RADIUS){ c.kx=dx/(d||1)*430; c.ky=dy/(d||1)*300-60; hit++; } }
+  if(tour)tourChecks.dance=true;
   stats.danceHits+=hit; if(hit){ checkBadges(); const pts=25*hit*(feverTime>0?2:1); score+=pts;
     floater(player.x,player.y-52,'💃 Dance! +'+pts,'#ffb3e2',20); chime(5); }
   else floater(player.x,player.y-52,'💃','#ffb3e2',20);
@@ -359,12 +375,12 @@ function update(dt){ // ambient fireworks/particles run on every screen
         if(onBeat){combo=Math.min(8,combo+1);comboTimer=4;}
         else if(combo>1){combo--;} // off-beat: combo steps down, timer untouched
         if(feverTime<=0){ fever=Math.min(100,fever+(onBeat?16:4));
-          if(fever>=100){ feverTime=FEVER_SECONDS; stats.fevers++; combo=Math.max(combo,4); comboTimer=FEVER_SECONDS;
+          if(fever>=100){ feverTime=FEVER_SECONDS; stats.fevers++; if(tour)tourChecks.fever=true; combo=Math.max(combo,4); comboTimer=FEVER_SECONDS;
             floater(player.x,player.y-60,'🔥 FEVER MODE! ×2','#ffd76a',26);
             fireworks(2); cheer(); burst(player.x,player.y,'#ff9d2e',34,1.6); } }
         const pts=it.points*combo*(feverTime>0?2:1); score+=pts; collected++;
         floater(it.x,it.y-24,'+'+pts+(onBeat?' 🎵 ON BEAT!':''),onBeat?'#ffd76a':'#fff',onBeat?20:17);
-        if(it.kind==='conch'){ conch(); let blown=0;
+        if(it.kind==='conch'){ conch(); if(tour)tourChecks.conch=true; let blown=0;
           for(const c of crowds){ const dx=c.x-player.x,dy=c.y-player.y,d=Math.hypot(dx,dy);
             if(d<240){ const ux=d>1?dx/d:player.face,uy=d>1?dy/d:0;
               c.kx=ux*(c.wave?560:420); c.ky=uy*360-70; blown++; } }
@@ -437,11 +453,11 @@ function hand(x,y,r,skin){ circ(x,y,r,skin);
 function drawPerson(x,y,o){ const s=o.s,u=s/100,dir=o.dir||1;
   ctx.save();ctx.translate(x,y);ctx.scale(dir,1);
   const step=o.step||0,sw=Math.sin(step),sw2=Math.sin(step+Math.PI);
-  const bobY=-Math.abs(Math.sin(step))*2.2*u
-    +(o.idle?Math.sin((o.t||0)*2.4)*1.6*u:0); /* idle breathing */
+  const bobY=(o.grounded?.35:1)*(-Math.abs(Math.sin(step))*2.2*u
+    +(o.idle?Math.sin((o.t||0)*2.4)*1.6*u:0)); /* idle breathing; keeper stays planted */
   /* ground shadow (unflipped ellipse, depth cue) */
-  ell(0,2,s*.30,5.5*u+2,'rgba(0,0,0,.45)');
-  ell(0,2,s*.20,3.6*u+1.4,'rgba(0,0,0,.35)');
+  ell(0,2,s*(o.grounded?.36:.30),5.5*u+2,o.grounded?'rgba(0,0,0,.58)':'rgba(0,0,0,.45)');
+  ell(0,2,s*(o.grounded?.24:.20),3.6*u+1.4,o.grounded?'rgba(0,0,0,.48)':'rgba(0,0,0,.35)');
   ctx.translate(0,bobY);
   const hipY=-s*.46,shY=-s*.74,headR=s*.115,headY=shY-headR*1.02;
   const skin=o.skin,skinD=shade(skin,-34);
@@ -1092,11 +1108,11 @@ function draw(){ ctx.setTransform(DPR,0,0,DPR,0,0); ctx.save();
     /* yellow ground ellipse + bobbing triangle: "you are here" */
     ctx.save();ctx.globalAlpha=invuln>0&&danceSpin<=0&&!reducedMotion&&Math.floor(elapsed*12)%2===0?.45:1;
     ctx.fillStyle='rgba(255,230,0,.18)';
-    ctx.beginPath();ctx.ellipse(p.x,p.y+s*.46+3,40,11,0,0,7);ctx.fill();
+    ctx.beginPath();ctx.ellipse(p.x,p.y+39,40,11,0,0,7);ctx.fill();
     ctx.strokeStyle='#ffe600';ctx.lineWidth=3;
-    ctx.beginPath();ctx.ellipse(p.x,p.y+s*.46+3,40,11,0,0,7);ctx.stroke();
+    ctx.beginPath();ctx.ellipse(p.x,p.y+39,40,11,0,0,7);ctx.stroke();
     ctx.restore();
-    drawPerson(p.x,p.y+s*.46,{s,skin:'#e8b07c',
+    drawPerson(p.x,p.y+36,{s,grounded:true,skin:'#e8b07c',
       main:feverTime>0?'#e65100':'#b71c1c',accent:'#ffd76a',female:false,
       hair:0,beard:false,leg:'#f7efdb',dir:p.face,rim:true,
       idle:Math.hypot(p.vx,p.vy)<24&&!reducedMotion,
@@ -1110,7 +1126,7 @@ function draw(){ ctx.setTransform(DPR,0,0,DPR,0,0); ctx.save();
       ctx.strokeStyle=inWin?'#ffd76a':'#cdb4ff';ctx.lineWidth=inWin?4:2.4;
       ctx.beginPath();ctx.ellipse(p.x,p.y+36,rr,rr*.32,0,0,7);ctx.stroke();
       if(inWin){ctx.fillStyle='#ffd76a';ctx.font='bold 13px Verdana';ctx.textAlign='center';
-        ctx.fillText('🎵 ON BEAT',p.x,p.y+66);} ctx.restore(); }
+        ctx.fillText('🎵 ON BEAT',p.x,p.y+60);} ctx.restore(); }
     const triY=p.y-86+(reducedMotion?0:Math.sin(t*4)*4);
     ctx.fillStyle='#ffe600';ctx.strokeStyle='rgba(90,60,0,.85)';ctx.lineWidth=1.6;
     ctx.beginPath();ctx.moveTo(p.x-10,triY);ctx.lineTo(p.x+10,triY);
@@ -1149,7 +1165,7 @@ function loop(ts){ const dt=Math.min(.05,(ts-lastTime)/1000||0); lastTime=ts;
   update(dt); draw(); rafId=requestAnimationFrame(loop); }
 rafId=requestAnimationFrame(loop);
 document.addEventListener('visibilitychange',()=>{
-  if(document.hidden&&state==='playing'){setState('paused');keys={};pointer=null;
+  if(document.hidden&&state==='playing'){setState('paused');keys={};pointer=null;spaceHeld=false;
     announce('Paused — tab hidden.');updateHUD();} });
 
 /* ---------- input ---------- */
@@ -1159,6 +1175,7 @@ document.addEventListener('visibilitychange',()=>{
 function focusIsControl(e){ const t=e.target;
   return t&&(t.tagName==='BUTTON'||t.tagName==='INPUT'||t.tagName==='SELECT'); }
 addEventListener('keydown',e=>{
+  if(e.code==='Space')spaceHeld=true;
   if(focusIsControl(e)&&(e.code==='Space'||e.code==='Enter'))return;
   keys[e.code]=true;
   if(['ArrowUp','ArrowDown','ArrowLeft','ArrowRight','Space'].includes(e.code))e.preventDefault();
@@ -1172,8 +1189,8 @@ addEventListener('keydown',e=>{
   if(e.code==='Enter'){ e.preventDefault();
     if(state==='title')startGame();
     else if(state==='stage')beginStage(); else if(state==='end')startGame(); }});
-addEventListener('keyup',e=>keys[e.code]=false);
-addEventListener('blur',()=>{keys={};pointer=null;});
+addEventListener('keyup',e=>{keys[e.code]=false;if(e.code==='Space')spaceHeld=false;});
+addEventListener('blur',()=>{keys={};pointer=null;spaceHeld=false;});
 function toGame(e){const r=cv.getBoundingClientRect();
   return{x:(e.clientX-r.left)*W/r.width,y:(e.clientY-r.top)*H/r.height};}
 let lastTap=0,lastTapPos=null,downPos=null;
@@ -1199,7 +1216,7 @@ function toggleMute(){ muted=!muted;
 function syncToggles(){ document.body.classList.toggle('reduced-motion',reducedMotion);
   $('motionBtn').setAttribute('aria-pressed',reducedMotion);
   $('cbBtn').setAttribute('aria-pressed',shapeCues); }
-function bind(id,fn){ $(id).onclick=e=>{fn();e.currentTarget.blur();}; }
+function bind(id,fn){ $(id).onclick=e=>{if(spaceGuardBlocks(id,e))return;fn();e.currentTarget.blur();}; }
 bind('startBtn',()=>{audio();startGame();});
 bind('tourBtn',()=>{audio();startGame(true);});
 bind('howBtn',()=>{$('titleScreen').classList.add('hidden');
@@ -1252,7 +1269,7 @@ window.__pandalRush={get state(){return state},get score(){return score},
   get fever(){return feverTime>0?'FEVER':Math.round(fever)},
   get crowds(){return crowds.length},get items(){return items.length},
   get stats(){return {...stats}},get badges(){return [...unlocked]},
-  get danceCD(){return danceCD},get tour(){return tour},get waveTimer(){return waveTimer},
+  get danceCD(){return danceCD},get tour(){return tour},get tourStep(){return tourStepText()},get tourChecks(){return {...tourChecks}},get spaceHeld(){return spaceHeld},get keeperGroundY(){return player?player.y+36:null},get pickupY(){return player?player.y+36:null},get waveTimer(){return waveTimer},
   get beatPhase(){return beatPhase},get beatWindow(){return beatWindow()},get audioOffsetMs(){return audioOffsetMs},
   get pointerTarget(){return pointer?{x:pointer.x,y:pointer.y-54}:null},
   get playerY(){return player?player.y:null},get itemCount(){return items.length},

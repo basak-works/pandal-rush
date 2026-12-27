@@ -38,20 +38,23 @@ chimes — is synthesized live with WebAudio. **Zero external assets.**
 ## 👀 Judge's 60-second tour
 
 1. **Title** — press **👀 Judge Tour: Ashtami** (demo shortcut, score kept
-   separate from best): you land on Ashtami with the Fever meter at 68/100,
-   a guaranteed preview 🐚 conch on the street, and the first crowd wave
-   ~4 s in. Normal Start begins at Shashthi.
-2. **Shashthi** — collect a lamp exactly as the beat bar hits its
-   centre mark: combo rises, chime pitch climbs.
-3. Press **`Space`** near a reveller — dhunuchi dance knockback.
-4. Keep collecting on-beat — **🔥 Fever Mode** (double points, golden
-   trail) and a **🏅 badge toast** will fire.
-5. **Ashtami** — ⚠ warning at ~2 s, crowd-wave boss pattern
-   (line / V / ring) surges in at ~4 s. (In a normal run waves start
-   on Ashtami night; first wave 4 s / 4 s / 3 s on Ashtami/Navami/Dashami.)
-6. Try **🐢 Reduced motion**, **🔷 Shape cues**, the **🥁 audio-offset
-   slider**, `P` pause, `M` mute — then finish on the end screen with
-   badges + **📣 Share Score**.
+   separate from best, no badges earned): you land on Ashtami with the
+   Fever meter at 68/100, a guaranteed preview 🐚 conch on the street,
+   and the first crowd wave ~4 s in. Normal Start begins at Shashthi.
+   An on-screen checklist pill walks you through steps 2–4.
+2. **Step 1/3** — collect the 🐚 preview conch: it blasts nearby
+   revellers back (normally conches only join from Navami).
+3. **Step 2/3** — collect offerings exactly as the beat bar hits its
+   centre mark / the gold ring closes on the keeper's feet: combo
+   rises, chime pitch climbs, and two on-beat collects fill the meter
+   to **🔥 Fever Mode** (double points, golden trail).
+4. **Step 3/3** — when the ⚠ crowd-wave warning fires (~2 s, wave at
+   ~4 s: line / V / ring boss pattern), press **`Space`** / DANCE near
+   the surge — dhunuchi dance knockback scatters it.
+5. Finish the Ashtami goal, then try **🐢 Reduced motion**, **🔷 Shape
+   cues**, the **🥁 audio-offset slider**, `P` pause, `M` mute — the
+   end screen shows your score + **📣 Share Score** (badge toasts fire
+   in normal runs; the tour earns none by design).
 
 ![Gameplay](screenshots/gameplay.png)
 ![Title screen](screenshots/title.png)
@@ -107,7 +110,7 @@ flame alive until the farewell dawn of Dashami: *"Asche bochor abar hobe"*
 | Need | How |
 |---|---|
 | Move / dance / pause / mute | `WASD`/arrows · `Space`/`Shift` · `P`/`Esc` · `M` (touch: drag, DANCE button, deliberate double-tap) |
-| Keyboard-only play | Start button is focused on load; `Enter` advances screens; stage/end buttons focus after a 650 ms delay so a held `Space` cannot skip them; buttons blur after click so `Space` always dances; focus rings visible |
+| Keyboard-only play | Start button is focused on load; `Enter` advances screens; stage/end buttons focus after a 650 ms delay **and only once a held `Space` is released**, so the original press can never skip them; buttons blur after click so `Space` always dances; focus rings visible |
 | Reduced motion | 🐢 toggle (auto-on from OS `prefers-reduced-motion`): no shake, parallax, spin, bob or twinkle; fewer particles/fireworks |
 | Colour-blind support | 🔷 Shape cues drawn **on top** of the art with a dark halo: offerings circle/triangle/square/**star (conch)**, power-ups diamond/hexagon/pentagon — every type has its own shape, colour is never the only signal |
 | Screen reader | Canvas labelled; stage/pause/badge/result announced via ARIA live regions; HUD is decorative (`aria-hidden`) |
@@ -206,7 +209,7 @@ node tests/qa.mjs            # auto-detects Chrome/Chromium
 CHROME=/path/to/chrome node tests/qa.mjs   # if yours is elsewhere
 ```
 
-Latest run: **70/70 checks passed** — demo autopilot, HUD visibility,
+Latest run: **79/79 checks passed** — demo autopilot, HUD visibility,
 pause/resume/mute labels + ARIA, dance cooldown, all 5 stages,
 crowd-wave hard cap, **audio actually connected to the speakers**
 (`AudioNode.connect` instrumented before page load — a broken
@@ -219,14 +222,14 @@ steering-drag (no false trigger), **Judge Tour entry**
 fallback status**, **street bounds** (300 sampled spawns: offerings
 only y 235–485, power-ups only y 240–460 — never on the idol or sky;
 keeper clamped y 168–478; an offering at head height is not
-collected, one at the feet is), FPS ≥50 while playing (59 in latest
+collected, one at the feet is), FPS ≥50 while playing (57 in latest
 run; headless FPS varies with machine load), portrait
 Start/**Judge Tour**/How-to/end-screen buttons fully on-screen
 (portrait menus are full-viewport, safe-centred, dark radial),
 landscape beat bar on-screen, **restart fully resets** collected +
 power timers, **badge toast sits low** (never over the idol),
 **shape-cue shapes all distinct** across offerings/power-ups,
-**conch absent in normal play before Navami / present, collectable and blasting the wave back after**, **Judge Tour guaranteed preview conch**, **touch steering offset** (feet land above the finger), **autopilot `best.y+18` feet targeting**, **delayed stage/end focus** (held Space cannot skip screens), **no false Untouchable/Tour badges**, **DANCE keyboard click + no spawns under the button**, **portrait 48 px DANCE + non-overlapping HUD**, **reduced-motion toggle stops Fever pulse**, **beat window wider early (.16→.11)**, and
+**conch absent in normal play before Navami / present, collectable and blasting the wave back after**, **Judge Tour guaranteed preview conch**, **touch steering offset** (feet land above the finger), **autopilot `best.y+18` feet targeting**, **delayed stage/end focus + held-Space guard** (focus waits for release; the original press cannot skip screens), **Judge Tour 3-step checklist** (conch → Fever → dance, advancing on each real event), **keeper grounded** (feet, ground marker, pickup point and beat ring all on the same line), **badge toast wraps** instead of truncating, **no false Untouchable/Tour badges**, **DANCE keyboard click + no spawns under the button**, **portrait 48 px DANCE + non-overlapping HUD**, **reduced-motion toggle stops Fever pulse**, **beat window wider early (.16→.11)**, and
 **zero console errors** on desktop + mobile.
 
 Plus earlier bot verification (pass 6): crowd wave appeared in
