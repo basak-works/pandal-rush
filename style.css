@@ -190,3 +190,5 @@ body.reduced-motion #feverPill{animation:none}
   #toast{position:fixed;bottom:10px;left:50%;transform:translateX(-50%);
     max-width:94%;z-index:31}
 }
+
+@media (orientation:portrait){.tourpill{bottom:118px !important}}
