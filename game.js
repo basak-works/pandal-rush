@@ -1205,7 +1205,7 @@ addEventListener('keydown',e=>{
   if(e.code==='Enter')enterHeld=true;
   if((e.code==='Space'||e.code==='Enter')&&e.repeat){e.preventDefault();return;} // held key never re-activates a button/screen
   if(focusIsControl(e)&&(e.code==='Space'||e.code==='Enter'))return;
-  keys[e.code]=true;
+  if(e.target&&e.target.type==='range'&&e.code.startsWith('Arrow'))return; keys[e.code]=true;
   if(['ArrowUp','ArrowDown','ArrowLeft','ArrowRight','Space'].includes(e.code))e.preventDefault();
   if(e.repeat)return;                       // held keys don't re-trigger actions
   if(e.code==='Escape'&&!$('howScreen').classList.contains('hidden')){
@@ -1268,7 +1268,7 @@ function syncOffset(){ offsetSlider.value=audioOffsetMs;
 offsetSlider.addEventListener('input',()=>{ audioOffsetMs=+offsetSlider.value;
   try{localStorage.setItem('pandalRushAudioOffset',audioOffsetMs);}catch(e){}
   syncOffset(); });
-offsetSlider.addEventListener('change',e=>e.currentTarget.blur());
+offsetSlider.addEventListener('pointerup',e=>e.currentTarget.blur());
 syncOffset();
 try{ const b=+localStorage.getItem('pandalRushBest')||0;
   if(b)$('bestLine').textContent='· Best score: '+b; }catch(e){}
