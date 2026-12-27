@@ -48,6 +48,12 @@ async function launch(url, width = 1280, height = 800) {
     const i = ++id; pending.set(i, res); ws.send(JSON.stringify({ id: i, method, params }));
   });
   await send('Page.enable'); await send('Runtime.enable'); await send('Log.enable');
+  await send('Page.addScriptToEvaluateOnNewDocument', { source: `
+    window.__toSpeakers=false;
+    const __origConnect=AudioNode.prototype.connect;
+    AudioNode.prototype.connect=function(dest,...rest){
+      if(dest instanceof AudioDestinationNode)window.__toSpeakers=true;
+      return __origConnect.call(this,dest,...rest); };` });
   await send('Emulation.setDeviceMetricsOverride',
     { width, height, deviceScaleFactor: 2, mobile: width < 600 });
   await send('Page.navigate', { url }); await sleep(900);
@@ -95,8 +101,8 @@ for (let i = 0; i < 5; i++) {
 await s.ev(`for(let i=0;i<10;i++)__pandalRush.waveNow()`);
 check('crowd hard cap ≤22 after 10 waves', await s.ev(`__pandalRush.crowds<=22`),
   'crowds=' + await s.ev(`__pandalRush.crowds`));
-check('audio graph reaches destination (limiter->speakers)', await s.ev(
-  `(()=>{const a=__pandalRush.audioGraph;return !!a&&a.dest&&a.limiterOut>0})()`),
+check('audio actually connected to speakers (__toSpeakers instrumented)', await s.ev(
+  `window.__toSpeakers===true`),
   JSON.stringify(await s.ev(`__pandalRush.audioGraph`)));
 await s.ev(`__pandalRush.gotoStage(2);__pandalRush.waveNow()`); await sleep(1200);
 check('wave members survive spawn (direction-aware cull)', await s.ev(`__pandalRush.waveMembers`)>=4,
@@ -112,6 +118,10 @@ check('Dashami goal → win screen', await s.ev(
   `__pandalRush.state==='end' && !document.querySelector('#endScreen').classList.contains('hidden')`));
 check('badges recorded', await s.ev(`__pandalRush.badges.length>0`),
   await s.ev(`__pandalRush.badges.join(',')`));
+await s.ev(`document.querySelector('#shareBtn').click()`); await sleep(600);
+check('Share Score fallback gives visible status (share/clipboard/text)', await s.ev(
+  `document.querySelector('#shareStatus').textContent.length>0`),
+  await s.ev(`document.querySelector('#shareStatus').textContent.slice(0,60)`));
 // restart from end screen
 await s.ev(`document.querySelector('#againBtn').click()`); await sleep(300);
 check('Play Again → stage screen', await s.ev(`__pandalRush.state`) === 'stage');
@@ -163,6 +173,22 @@ check('HUD hidden on title', await s.ev(
   `getComputedStyle(document.querySelector('#hud')).visibility`) === 'hidden');
 check('Start focused for keyboard players', await s.ev(
   `document.activeElement.id`) === 'startBtn');
+check('Judge Tour button present + labelled', await s.ev(
+  `!!document.querySelector('#tourBtn') && document.querySelector('#tourBtn').textContent.includes('Judge Tour')`));
+await s.ev(`document.querySelector('#tourBtn').click()`); await sleep(300);
+check('Judge Tour → Ashtami stage screen, demo labelled', await s.ev(
+  `__pandalRush.tour===true && __pandalRush.stage==='Ashtami' &&
+   document.querySelector('#stageFact').textContent.includes('JUDGE TOUR')`));
+await s.ev(`document.querySelector('#stageBtn').click()`); await sleep(300);
+check('Judge Tour playing, Fever nearly full, wave early', await s.ev(
+  `__pandalRush.state==='playing' && __pandalRush.fever>=60 && __pandalRush.waveTimer<=5`),
+  'fever='+await s.ev(`__pandalRush.fever`)+' waveIn='+await s.ev(`__pandalRush.waveTimer`));
+await s.ev(`document.querySelector('#restartBtn').click()`); await sleep(300);
+check('Restart exits tour → Shashthi normal run', await s.ev(
+  `__pandalRush.tour===false && __pandalRush.stage==='Shashthi'`));
+await s.ev(`document.querySelector('#howBtn') ? null : null`);
+// back to title for How-to checks
+await s.ev(`location.reload()`); await sleep(900);
 await s.ev(`document.querySelector('#howBtn').click()`);
 check('How-to opens', await s.ev(
   `!document.querySelector('#howScreen').classList.contains('hidden')`));
@@ -180,6 +206,18 @@ check('portrait Start button fully on-screen', await s.ev(
   `(()=>{const b=document.querySelector('#startBtn').getBoundingClientRect();
     return b.top>=0&&b.bottom<=innerHeight&&b.left>=0&&b.right<=innerWidth})()`));
 check('zero console errors (mobile portrait)', s.errors().length === 0);
+await s.ev(`document.querySelector('#howBtn').click()`); await sleep(300);
+check('portrait How-to back button reachable on-screen', await s.ev(
+  `(()=>{const b=document.querySelector('#howBackBtn').getBoundingClientRect();
+    return b.bottom<=innerHeight+2&&b.top>=-2})()`));
+s.close(); await sleep(600);
+s = await launch(base + '?demo=1', 360, 640); await sleep(1200);
+await s.ev(`window.__pandalRushAutopilot=false;__pandalRush.gotoStage(4);__pandalRush.collectGoal()`);
+await sleep(700);
+check('portrait end screen title + buttons on-screen', await s.ev(
+  `(()=>{const r=id=>document.querySelector(id).getBoundingClientRect();
+    const t=r('#endTitle'),a=r('#againBtn'),sh=r('#shareBtn');
+    return __pandalRush.state==='end'&&t.top>=-2&&a.bottom<=innerHeight+2&&sh.bottom<=innerHeight+2})()`));
 s.close(); await sleep(600);
 s = await launch(base, 740, 360);
 check('landscape phone hides rotate hint', await s.ev(
