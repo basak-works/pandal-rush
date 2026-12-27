@@ -41,7 +41,7 @@ chimes — is synthesized live with WebAudio. **Zero external assets.**
    separate from best, no badges earned): you land on Ashtami with the
    Fever meter at 68/100, a guaranteed 🐚 conch on the street (extras may also spawn),
    and the first crowd wave ~4 s in. Normal Start begins at Shashthi.
-   An on-screen checklist pill walks you through steps 2–4.
+   An on-screen checklist pill walks you through the three steps below.
 2. **Step 1/3** — collect the 🐚 guaranteed conch: it blasts nearby
    revellers back (normally conches only join from Navami).
 3. **Step 2/3** — collect offerings exactly as the beat bar hits its
@@ -211,7 +211,7 @@ node tests/qa.mjs            # auto-detects Chrome/Chromium
 CHROME=/path/to/chrome node tests/qa.mjs   # if yours is elsewhere
 ```
 
-Latest run: **96/96 checks passed** — demo autopilot, HUD visibility,
+<details><summary>✅ 96/96 automated checks (click for coverage)</summary> Latest run: **96/96 checks passed** — demo autopilot, HUD visibility,
 pause/resume/mute labels + ARIA, dance cooldown, all 5 stages,
 crowd-wave hard cap, **audio actually connected to the speakers**
 (`AudioNode.connect` instrumented before page load — a broken
