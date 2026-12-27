@@ -19,7 +19,7 @@
    Difficulty curve (per stage): goal 8→16, crowd 3→8, crowd speed
    ×1.0→×1.65, rain from Ashtami, crowd-waves from Ashtami (first wave
    arrives early so every player meets the mechanic; repeat interval
-   26s→20s→15s). +1 heart is restored each new night.
+   26s→20s→15s). Hearts refill each new night.
    ===================================================================== */
 const cv=document.getElementById('game');let ctx=cv.getContext('2d');
 const W=960,H=540;                 // logical game size (CSS scales it)
@@ -261,7 +261,7 @@ function update(dt){ // ambient fireworks/particles run on every screen
     particles=particles.filter(p=>p.life>0);
     for(const f of floaters){f.life-=dt;f.y-=42*dt;} floaters=floaters.filter(f=>f.life>0);
     for(const c of crowds){ if(!c.ambient)continue; c.wob+=dt*4; c.x+=c.vx*dt;
-      c.y+=Math.sin(c.wob)*14*dt; c.y=Math.max(150,Math.min(H-70,c.y));
+      c.y+=Math.sin(c.wob)*14*dt; c.y=Math.max(230,Math.min(H-70,c.y));
       if(c.x<-70)c.x=W+60; if(c.x>W+70)c.x=-60; }
     return; }
   /* Timers (fever, power-ups, cooldowns, waves) run in REAL time; only
@@ -301,7 +301,7 @@ function update(dt){ // ambient fireworks/particles run on every screen
   const sp=Math.hypot(player.vx,player.vy),MAX=feverTime>0?375:330;
   if(sp>MAX){player.vx*=MAX/sp;player.vy*=MAX/sp;}
   player.x=Math.max(26,Math.min(W-26,player.x+player.vx*realDt));
-  player.y=Math.max(168,Math.min(H-62,player.y+player.vy*realDt)); // feet stay on street, never on idol/sky
+  player.y=Math.max(168,Math.min(H-70,player.y+player.vy*realDt)); // feet stay on street, never on idol/sky
   if(Math.abs(player.vx)>20)player.face=player.vx>0?1:-1;
   player.walk+=sp*realDt*.06;
   parallax=reducedMotion?0:(player.x-W/2)/W;   // -0.5..0.5 camera lean
@@ -346,7 +346,7 @@ function update(dt){ // ambient fireworks/particles run on every screen
     else{ if(c.x<-70){c.x=W+60;c.y=160+Math.random()*(H-240);}
       if(c.x>W+70){c.x=-60;c.y=160+Math.random()*(H-240);} }
     if(c.y<140||c.y>H-60)c.vy*=-1;
-    c.y=Math.max(130,Math.min(H-50,c.y));
+    c.y=Math.max(178,Math.min(H-50,c.y));
     const d=Math.hypot(c.x-player.x,c.y-player.y);
     if(d<c.r+player.r-12&&invuln<=0&&danceSpin<=0){  // forgiving hitbox: grazes don't hurt
       if(shield>0){shield=0;invuln=1.6;floater(player.x,player.y-40,'🛡 Blocked!','#9be7ff');
